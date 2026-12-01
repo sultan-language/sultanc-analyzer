@@ -1,6 +1,6 @@
 # Compiler requests
 
-Checkpoint: **SultanC_20261125_b28b8a6_incremental-cutoff** (2026-11-25). sultanc-analyzer 0.1.2, VS Code extension 0.15.0.
+Checkpoint: **SultanC3** (2026-11-30). sultanc-analyzer 0.1.2, VS Code extension 0.1.2.
 
 Everything the editor tooling still needs from the compiler. Each item names
 the exact query or data, the reproduction, and the expected result. The LSP
@@ -9,29 +9,31 @@ answer the compiler cannot give is not offered.
 
 ## Open
 
-### C10 — Completion after `.` is empty when `;` or `)` follows on the line
+### C11 — Completion offers `into_iter` on every receiver, its impl's bound unchecked
 
-`رقع_مصدر_للإكمال` / `إكمال_عند_رقعة_واجهة` (final6, still on b28b8a6) give the record's fields after `name.` only when nothing but `with` or the end of the line follows. With `;` or `)` after the cursor, the list is empty: editing a field in an existing statement offers nothing.
+wave012 adds `قابل_للتكرار` (IntoIterator) and the blanket impl in `library/core/iter/iterator.sn:121`:
 
 ```
-type Name = { ahmad: string, Ali: string };
-def get_name(name: Name): int {
-    <LINE>
+نفذ<م: مكرر> قابل_للتكرار لكل م {
+    ...
+    عرف إلى_مكرر(هذا: الذات): م { أرجع هذا; }
 }
 ```
 
-| `<LINE>` (cursor at `|`) | Fields offered |
-|---|---|
-| `match name.\| with` | `ahmad`, `Ali` ✓ |
-| `match name.ahma\| with` | `ahmad`, `Ali` ✓ |
-| `return name.ahmad\|` | `ahmad`, `Ali` ✓ |
-| `return name.\|;` | none ✗ |
-| `return name.ah\|;` | none ✗ |
-| `return name.ahmad\| ;` | none ✗ |
-| `let q: string = name.\|;` | none ✗ |
-| `foo(name.\|);` | none ✗ |
+`إكمال_عند_رقعة_واجهة` offers `إلى_مكرر` after `.` on any value, a record with no iterator impl included. The bound `م: مكرر` is not checked, and an English file gets the Arabic name.
 
-Same with `int` fields and with a function that returns `string`, so it is not the expected Type. Expected: the fields in every row, ranked by the expected Type as C9; the text after the cursor (`;`, `)`, the rest of the line) does not change the context.
+```
+struct Name { ahmad: string, Ali: string }
+def get_name(name: Name): int {
+    return name.|;
+}
+```
+
+| Offered now | Expected |
+|---|---|
+| `Ali`, `ahmad`, `إلى_مكرر` (kind Method, `fn(الذات): المكرر`) | `Ali`, `ahmad` |
+
+Expected: a method of a blanket impl is offered only for a receiver type that meets the impl's bounds (`Name` is not an `مكرر`, so `sultanc check` rejects `name.إلى_مكرر()`), and in the file's language (`into_iter` in an English file). The integration tests leave `إلى_مكرر` out of the member lists until this is fixed.
 
 ### P2 — Early cutoff never applies to the module being edited (it is the analysis root)
 
@@ -46,19 +48,73 @@ b28b8a6 adds early cutoff (`حلل_أجساما_في_جلسة`), and its test pa
 
 So every body edit in the editor still re-analyses the edited module and all its importers.
 
-Reproduction (the server built against b28b8a6, `SULTANC_ANALYZER_LOG=1`): `lib.sn` = `public def helper(x: int): int { return x + 1; }`, imported by `main.sn` and `other.sn`. Open `lib.sn`; references on `helper`; then change `x + 1` to `x + 2` (`didChange`), wait 1.5 s, references again; repeat.
+Still on wave012. Reproduction (`SULTANC_ANALYZER_LOG=1`): `lib.sn` = `public def helper(x: int): int { return x + 1; }`, imported by `main.sn` and `other.sn`. Open `lib.sn`; references on `helper`; then change `x + 1` to `x + 2` (`didChange`), wait 1.5 s, references again; repeat.
 
 ```
-sultanc-analyzer: session 1: 76 ms, state 1, analysed 3, reused 57, changed 1, prepared no, full no
+sultanc-analyzer: session 1: 315 ms, state 1, analysed 3, reused 77, changed 1, prepared no, full no
 ```
 
 With a print at each refusal in a scratch copy of the compiler, every request after an edit stops at `حلل_أجساما_من_نهائية` → `وحدة_تقبل_فحص_الأجسام` → line 5442 (`الشجرة == الموضع`). Same on `compiler/` as the workspace, editing `precedence.sn`: `analysed 61, reused 594`, references 6.3 s after each edit (5.7 s of it the session).
 
 Request: allow the early cutoff when the changed module is the root. Expected for a body-only or comment-only edit of the open document: `state 3`, `analysed 1` (the root has no importer in its own analysis; the importers that the project session adds as extra keys keep their facts, as for a non-root module), and the references request well under 1 s on `compiler/`. If something specific to the root forbids it (the entry point, its unused imports), the same check for that part only.
 
+### P3 — wave012: each request's copy of the kept session state costs 10× more
+
+Same file, same requests, the server built against each checkpoint (`SULTANC_ANALYZER_LOG=1`). The file is 120 `let` lines in `main`, no imports; the document session analyses it with std.
+
+| | b28b8a6 (56 modules) | wave012 (78 modules) | SultanC2 (78 modules) |
+|---|---|---|---|
+| request, nothing changed (state 3, analysed 0) | 11–13 ms | 150–159 ms | 100–140 ms |
+| after an edit of the file (state 1, analysed 1) | 29–43 ms | 262–356 ms | 214–246 ms |
+| completion after an edit, end to end | 67 ms | 306–337 ms | 540–600 ms |
+| cold open (state 0) | 855 ms | 1247 ms | 1137–1219 ms |
+
+25 gdb samples of the server while it answers edit + hover in a loop: the analysis thread is in `استنسخ` / `استنسخ_متجها__` / `استنسخ_صندوقا__` called straight from `حلل_مرحليا_في_جلسة` (incremental_analysis.sn:1711/1715, `الحالة := استنسخ(&اللقطة.الحالة)`) in most of them; the rest is the analysis itself (ownership, `اجمع_عوالم_*`). The code is the same as b28b8a6; what the clone copies is not.
+
+Request: the copy at the start of a session request back to the b28b8a6 cost: share what does not change between requests (`مشترك<…>`, as before, instead of a derived deep clone), or copy only what the request writes. Expected: state 3 under 20 ms and state 1 under 60 ms for this file.
+
+### P4 — The first edit after opening a file analyses everything again
+
+After the full analysis of a newly opened file, the document session keeps only the final state for that exact text: the same text again is `state 3`, but the first edit of the file finds no state to start from and analyses all 78 modules a second time. Only the edits after it reuse std and the imports.
+
+Reproduction (`SULTANC_ANALYZER_LOG=1`): a file of 120 `let` lines in `main`, no imports. Open it, wait 4 s, then three `didChange`s 4 s apart (`let a: int = 1;`, `= 2;`, `= 3;` on one line).
+
+| Request | b28b8a6 | SultanC2 | SultanC3 |
+|---|---|---|---|
+| open | 811 ms, state 0, analysed 56, full yes | 1219 ms, state 0, analysed 78, full yes | 1159 ms, same |
+| first edit | 745 ms, state 0, analysed 56, changed 1 | 1298 ms, state 0, analysed 78, changed 1 | 1473 ms, same |
+| second edit | 37 ms, state 1, analysed 1 | 230 ms, state 1, analysed 1 | 272 ms, same |
+| third edit | 31 ms, state 1, analysed 1 | 233 ms, state 1, analysed 1 | 291 ms, same |
+
+The same happens when the first edit does not parse (`let a: int =`): 1320 ms, state 0, analysed 78.
+
+Effect in the editor: open a file and start typing; the first completion waits for that second full analysis (1.3 s here, more on a larger import graph). The RTL editor's "accept with import" test (completion 3.5 s after typing `let t: string = int_to` in a freshly opened file) passed 2 runs in 3 on SultanC2 and 0 in 2 on SultanC3.
+
+Request: the full analysis keeps the base state as well (everything outside the workspace roots: std, packages, and the imports that did not change), as the incremental path does, so the first edit is `state 1, analysed 1`.
+
 ---
 
 ## Already delivered by the compiler and wired in the LSP
+
+- SultanC3 (2026-11-30): builds and runs with no change to the analyzer;
+  same syntax registry. C11, P2, P3 and P4 are unchanged. The tree-sitter
+  grammar now parses std's closure types with bounds
+  (`دالة(&م, &م): عدد + إرسال + تزامن + مستقل`); 3 of 1006 compiler and
+  library files keep an error node (`حيث`, `{ }`, `[1..]`).
+
+- SultanC2 (2026-11-30): builds and runs with no change to the analyzer;
+  same syntax registry as wave012. C11 and P2 are unchanged; P3 is about a
+  third faster.
+
+- wave012 (2026-11-28): the analyzer is ported (`بنية`/`تعداد`
+  declarations, `@@اشتق(نسخ، استنساخ)` where values are copied, `نتيجة.فشل`,
+  the renamed keywords, `نوع_تصريح.تعدادي`/`سمة`/`دالة_سمة`/`تنفيذ`/`نوع_مرتبط`,
+  `صنف_مرشح.وحدة_نمطية`). C10 is fixed: `return name.|;`, `foo(name.|);`
+  and `let q: string = name.|;` give the fields. Traits get their own symbol,
+  completion and semantic-token kinds (`interface`, `method`). The tree-sitter
+  grammar parses `struct`/`enum`/`trait`/`impl`/`dyn`, bounds, defaults and
+  default arguments (99.3% of compiler/ and library/ files without an error
+  node; `where` clauses and `fn(): T + Send` are left to error recovery).
 
 - b28b8a6 incremental-cutoff (2026-11-25): builds clean; 42/42 integration
   tests. The early cutoff itself works in the compiler's test, but not yet

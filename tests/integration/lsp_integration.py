@@ -71,6 +71,13 @@ class Client:
         self.send({'jsonrpc': '2.0', 'method': method, 'params': params})
 
 
+# The compiler offers `into_iter` (إلى_مكرر, the blanket `impl<I: Iterator>
+# IntoIterator for I`) on every receiver, its bound unchecked: a compiler
+# completion gap (docs/COMPILER_REQUESTS.md C11). Member checks leave it out.
+def members(items):
+    return [i for i in items if i['label'] != 'إلى_مكرر']
+
+
 def at(text, needle, off=0, nth=0):
     i = -1
     for _ in range(nth + 1):
@@ -134,7 +141,7 @@ def main():
         assert '`fn(Shape): int`' in h, h
         assert 'Defined in:** [sample_en.sn:13:5](file://' in h, h
     check('hover: signature, doc comment, English types, link', hover_en)
-    check('hover: record shows fields', lambda: (lambda h: None if 'type Point = { x: int, y: int };' in h else (_ for _ in ()).throw(AssertionError(h)))(hover(EN, en_text, 'Point = {', 1, 1)))
+    check('hover: record shows fields', lambda: (lambda h: None if 'struct Point { x: int, y: int }' in h else (_ for _ in ()).throw(AssertionError(h)))(hover(EN, en_text, 'Point = {', 1)))
 
     def hover_ar():
         h = hover(AR, ar_text, 'الأكبر(الأعداد')
@@ -204,13 +211,33 @@ def main():
         c.notify('textDocument/didChange', {'textDocument': {'uri': EN, 'version': 2}, 'contentChanges': [{'text': broken}]})
         time.sleep(1.0)
         items = c.request('textDocument/completion', P(EN, broken, 'corner.\n', 7))
-        assert sorted(i['label'] for i in items) == ['x', 'y'], items
+        assert sorted(i['label'] for i in members(items)) == ['x', 'y'], items
         assert 'def area' in hover(EN, broken, 'area(Shape')
         diags = [n for n in c.notes if n.get('method') == 'textDocument/publishDiagnostics' and n['params']['uri'] == EN]
         assert diags and diags[-1]['params']['diagnostics'], 'expected a syntax diagnostic'
     check('while typing: member completion, hover, diagnostics', typing)
     c.notify('textDocument/didChange', {'textDocument': {'uri': EN, 'version': 3}, 'contentChanges': [{'text': en_text}]})
     time.sleep(1.0)
+
+    def burst():
+        # Keystrokes sent back to back: only the newest text is analysed, so
+        # fewer publishes than changes, and the last one is for the last text.
+        before = len(c.notes)
+        word = 'let burst: int = 1'
+        for v, n in enumerate(range(1, len(word) + 1), 10):
+            typed = en_text.replace('return 0;', word[:n] + '\n    return 0;')
+            c.notify('textDocument/didChange', {'textDocument': {'uri': EN, 'version': v}, 'contentChanges': [{'text': typed}]})
+        last = 10 + len(word) - 1
+        deadline = time.time() + 30
+        pub = lambda: [n['params'] for n in c.notes[before:] if n.get('method') == 'textDocument/publishDiagnostics' and n['params']['uri'] == EN]
+        while time.time() < deadline and not any(p.get('version') == last for p in pub()):
+            time.sleep(0.1)
+        got = pub()
+        assert got and got[-1].get('version') == last, [p.get('version') for p in got]
+        assert len(got) < len(word), f'{len(got)} publishes for {len(word)} changes'
+        c.notify('textDocument/didChange', {'textDocument': {'uri': EN, 'version': last + 1}, 'contentChanges': [{'text': en_text}]})
+        time.sleep(1.0)
+    check('typing a burst: diagnostics for the newest text only', burst)
 
     def foreign_error():
         c2 = Client([server], cwd=home)
@@ -250,11 +277,11 @@ def main():
         h2 = hover(AR, ar_text, 'أرجع الثاني', 1)
         assert '**كلمة محجوزة**' in h2 and '`return`' in h2, h2
         # `module` / `وحدة` (MODULE, interp2): a module's spellings in a root file.
-        for name, t in (('mod_en.sn', 'module text { ar: نصوص };\n'), ('mod_ar.sn', 'وحدة نصوص { en: text };\n')):
+        for name, t in (('mod_en.sn', 'module text { ar: نصوص };\n'), ('mod_ar.sn', 'وحدة_نمطية نصوص { en: text };\n')):
             u = uri(name)
             c.notify('textDocument/didOpen', {'textDocument': {'uri': u, 'languageId': 'sultanc', 'version': 1, 'text': t}})
             h3 = c.request('textDocument/hover', {'textDocument': D(u), 'position': {'line': 0, 'character': 2}})
-            assert h3['contents']['value'].endswith('English: `module` · العربية: `وحدة`'), h3
+            assert h3['contents']['value'].endswith('English: `module` · العربية: `وحدة_نمطية`'), h3
     check('keyword hover shows both spellings', keyword_hover)
 
     def tokens_range():
@@ -502,7 +529,7 @@ def main():
         files = {'app/Supax.toml': '[package]\nname = "app"\nversion = "0.1.0"\n\n[lib]\npath = "src"\n\n[dependencies]\nutil = { path = "../util" }\n',
                  'util/Supax.toml': '[package]\nname = "util"\nversion = "0.1.0"\n\n[lib]\npath = "src"\n',
                  'util/src/lib.sn': 'public def twice(x: int): int { return x * 2; }\n',
-                 'app/src/main.sn': 'import util.lib;\nimport std.debug.assert;\n\ndef main(): int {\n    return twice(21) - 42;\n}\n\n@@test\ndef checks_util(): void {\n    assert(twice(21) == 42);\n}\n',
+                 'app/src/main.sn': 'import util.lib;\nimport std.debug.assert;\n\ndef main(): int {\n    return twice(21) - 42;\n}\n\n@@test\ndef checks_util(): unit {\n    assert(twice(21) == 42);\n}\n',
                  'app/scratch/other.sn': 'def twice(x: int): int { return x; }\n'}
         for n, t in files.items():
             os.makedirs(os.path.dirname(os.path.join(ws, n)), exist_ok=True)
@@ -556,7 +583,7 @@ def main():
                  'b.sn': 'def main(): int {\n    return 0\n',
                  'c.sn': 'def f() : int { return 1; }\n// 𝒳 note\ndef  g():int{return 2;}\n',
                  # 35b9d86: the declaration after @@ starts at the annotation's column.
-                 'd.sn': 'import std.debug.assert;\n\n    @@test\n  def  t( ):void{ assert(1==1); }\n'}
+                 'd.sn': 'import std.debug.assert;\n\n    @@test\n  def  t( ):unit{ assert(1==1); }\n'}
         c4, U = refactor_session(files)
         opts = {'tabSize': 4, 'insertSpaces': True}
         for name in ('a.sn', 'c.sn', 'd.sn'):
@@ -576,11 +603,11 @@ def main():
         # Completion from the compiler (tooling_completion.sn) on unfinished
         # lines: the cases of LSP_COMPILER_REQUESTS.md request 1 (T1-T6).
         files = {
-            't1.sn': 'type Point = { x: int, y: int };\ndef main(): int {\n    let p: Point = { x: 1, y: 2 };\n    return p.\n}\n',
-            't2.sn': 'نوع نقطة = { س: عدد, ص: عدد };\nعرف الرئيسية(): عدد {\n    ليكن ن: نقطة = { س: 1, ص: 2 };\n    أرجع ن.\n}\n',
+            't1.sn': 'struct Point { x: int, y: int }\ndef main(): int {\n    let p: Point = { x: 1, y: 2 };\n    return p.\n}\n',
+            't2.sn': 'بنية نقطة { س: عدد, ص: عدد }\nعرف الرئيسية(): عدد {\n    ليكن ن: نقطة = { س: 1, ص: 2 };\n    أرجع ن.\n}\n',
             't3.sn': 'استورد المكتبة.دخ.\nعرف الرئيسية(): عدد { أرجع 0; }\n',
             't4.sn': 'def helper(a: int): int { return a; }\ndef main(): int {\n    let total: int = 1;\n    return he\n}\n',
-            't5.sn': 'type Color = | Red | Green;\ndef main(): int {\n    let c: Color = Color.\n    return 0;\n}\n',
+            't5.sn': 'enum Color { Red, Green }\ndef main(): int {\n    let c: Color = Color.\n    return 0;\n}\n',
             't6.sn': 'def main(): int { let s: string = "p.x"; return 0; }\n',
             't7.sn': 'import std.io.println;\ndef main(): int {\n    std.io.\n    return 0;\n}\n',
             't8.sn': 'import std.\ndef main(): int { return 0; }\n',
@@ -590,7 +617,7 @@ def main():
         def items(name, line, char):
             r = c4.request('textDocument/completion', {'textDocument': {'uri': U(name)}, 'position': {'line': line, 'character': char}})
             r = r['items'] if isinstance(r, dict) else (r or [])
-            return sorted(r, key=lambda i: (i['sortText'], i['label']))
+            return sorted(members(r), key=lambda i: (i['sortText'], i['label']))
         got = items('t1.sn', 3, 13)
         assert [(i['label'], i['kind'], i['detail']) for i in got] == [('x', 5, 'int'), ('y', 5, 'int')], got
         assert got[0]['textEdit']['range'] == RANGE(3, 13, 3, 13), got[0]
@@ -632,7 +659,7 @@ def main():
         # sultanc/tests: the compiler's discovery (test_mode/discovery.sn) of
         # `@@test` / `@@اختبار` functions; a test with parameters is listed as
         # not runnable (`sultanc test` rejects it: SULTANC-TEST-PARAMETERS).
-        files = {'en.sn': 'import std.debug.assert;\n\n@@test\ndef doubles(): void {\n    assert(2 * 2 == 4);\n}\n\n@@test\ndef takes(x: int): void { }\n\ndef main(): int { return 0; }\n',
+        files = {'en.sn': 'import std.debug.assert;\n\n@@test\ndef doubles(): unit {\n    assert(2 * 2 == 4);\n}\n\n@@test\ndef takes(x: int): unit { }\n\ndef main(): int { return 0; }\n',
                  'ar.sn': 'استورد المكتبة.تنقيح.تأكيد;\n\n@@اختبار\nعرف يضاعف(): فراغ {\n    تأكد(2 * 2 == 4);\n}\n',
                  'none.sn': 'def main(): int { return 0; }\n'}
         c4, U = refactor_session(files)
@@ -668,7 +695,7 @@ def main():
     def tooling_api():
         # Compiler tooling API (tooling-api.md): reference roles, rename
         # conflicts, top-level symbols with containers, per-source completeness.
-        files = {'lib.sn': 'عام عرف حساب(): عدد { أرجع 1; }\nعام نوع لون = | أحمر | أخضر;\n',
+        files = {'lib.sn': 'عام عرف حساب(): عدد { أرجع 1; }\nعام تعداد لون { أحمر, أخضر }\n',
                  'use.sn': 'استورد "lib.sn";\nعرف الرئيسية(): عدد {\n    ليكن س: متغير عدد = حساب();\n    س := س + 1;\n    ليكن ص: عدد = 2;\n    أرجع س + ص;\n}\n',
                  'broken.sn': 'استورد "lib.sn";\nعرف ب(): عدد { أرجع غير_معرف_هنا + حساب(); }\n',
                  'en.sn': 'def main(): int {\n    let a: mutable int = 1;\n    let b: int = 2;\n    return a + b;\n}\n'}
@@ -882,7 +909,7 @@ def main():
         # (lensReferences) resolved from the compiler's references, titles in
         # the document's language.
         ws = tempfile.mkdtemp(prefix='sultanc-analyzer-lens-')
-        files = {'lens.sn': 'import std.debug.assert;\n\ndef double(x: int): int { return x * 2; }\n\ndef main(): int { return double(2) + double(3) - 10; }\n\n@@test\ndef doubles(): void { assert(double(2) == 4); }\n',
+        files = {'lens.sn': 'import std.debug.assert;\n\ndef double(x: int): int { return x * 2; }\n\ndef main(): int { return double(2) + double(3) - 10; }\n\n@@test\ndef doubles(): unit { assert(double(2) == 4); }\n',
                  'lens_ar.sn': 'استورد المكتبة.تنقيح.تحقق;\n\nعرف ضعف(س: عدد): عدد { أرجع س * 2; }\n\n@@اختبار\nعرف يضاعف(): فراغ { تحقق(ضعف(2) == 4); }\n'}
         U = lambda n: 'file://' + os.path.join(ws, n)
         def start(options):
@@ -1042,7 +1069,7 @@ def main():
         # declarations (closingBraceHintsMinLines), in the document's language.
         ws = tempfile.mkdtemp(prefix='sultanc-analyzer-ontype-')
         t = 'def helper(): int {\n    return 1;\n}\n\ndef main(): int {\nlet x:int=1;\n        return x;\n}\n'
-        ar = 'نوع نقطة = {\n    س: عدد,\n    ص: عدد\n};\n\nعرف الرئيسية(): عدد {\n    ليكن أ: عدد = 1;\n    أرجع أ;\n}\n'
+        ar = 'بنية نقطة {\n    س: عدد,\n    ص: عدد\n}\n\nعرف الرئيسية(): عدد {\n    ليكن أ: عدد = 1;\n    أرجع أ;\n}\n'
         k = Client([server], cwd=home)
         k.request('initialize', {'processId': None, 'rootUri': None, 'capabilities': {},
                                  'initializationOptions': {'checkOnSave': False, 'closingBraceHintsMinLines': 4}})
@@ -1062,7 +1089,7 @@ def main():
         hints = lambda name, lines: [h for h in k.request('textDocument/inlayHint', {'textDocument': {'uri': 'file://' + os.path.join(ws, name)}, 'range': RANGE(0, 0, lines, 0)})
                                      if h['label'].startswith('// ')]
         assert hints('f.sn', 9) == [{'position': {'line': 7, 'character': 1}, 'label': '// def main', 'paddingLeft': True}], hints('f.sn', 9)
-        assert hints('ar.sn', 10) == [{'position': {'line': 3, 'character': 2}, 'label': '// نوع نقطة', 'paddingLeft': True},
+        assert hints('ar.sn', 10) == [{'position': {'line': 3, 'character': 1}, 'label': '// بنية نقطة', 'paddingLeft': True},
                                       {'position': {'line': 8, 'character': 1}, 'label': '// عرف الرئيسية', 'paddingLeft': True}], hints('ar.sn', 10)
         k.request('shutdown', None); k.notify('exit', None)
     check('on-type formatting (; and }) and closing brace hints (en, ar)', on_type_formatting_and_brace_hints)
@@ -1072,8 +1099,8 @@ def main():
         # builtin constructors, Type positions, record fields, match arms,
         # call arguments ranked by the expected Type.
         ws = tempfile.mkdtemp(prefix='sultanc-analyzer-contexts-')
-        base = ('type Inner = { depth: int, label: string };\ntype Outer = { inner: Inner, count: int };\n'
-                'type Color = | Red | Green;\ntype Shape = | Circle of int | Dot;\n\n'
+        base = ('struct Inner { depth: int, label: string }\nstruct Outer { inner: Inner, count: int }\n'
+                'enum Color { Red, Green }\nenum Shape { Circle of int, Dot }\n\n'
                 'def area(width: int, height: int): int { return width * height; }\n'
                 'def make(): Outer { return { inner: { depth: 1, label: "a" }, count: 2 }; }\n\n'
                 'def main(): int {\n    let outer_value: Outer = make();\n    let r: &Outer = &outer_value;\n'
@@ -1092,7 +1119,7 @@ def main():
             reply = k.request('textDocument/completion', {'textDocument': {'uri': 'file://' + path}, 'position': {'line': line, 'character': len(lines[line])}})
             got = reply['items'] if isinstance(reply, dict) else reply
             return sorted(got, key=lambda x: x['sortText'])
-        pairs = lambda got: [(x['label'], x['kind']) for x in got]
+        pairs = lambda got: [(x['label'], x['kind']) for x in members(got)]
         assert pairs(items('c1.sn', 'let z: int = make().')) == [('count', 5), ('inner', 5)]
         assert pairs(items('c2.sn', 'let z: int = make().inner.')) == [('depth', 5), ('label', 5)]
         assert pairs(items('c3.sn', 'let z: int = (*r).')) == [('count', 5), ('inner', 5)]

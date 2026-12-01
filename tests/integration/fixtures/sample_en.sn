@@ -2,12 +2,12 @@ import std.io.println;
 import std.text.number;
 
 // A point in the plane.
-type Point = { x: int, y: int };
+struct Point { x: int, y: int }
 
-type Shape =
-    | Square of int
-    | Rectangle of Point
-;
+enum Shape {
+    Square of int,
+    Rectangle of Point,
+}
 
 /// Area of a shape.
 def area(shape: Shape): int {

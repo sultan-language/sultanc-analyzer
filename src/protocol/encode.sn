@@ -128,7 +128,7 @@
 "completionProvider":{"triggerCharacters":["."],"resolveProvider":false},
 "signatureHelpProvider":{"triggerCharacters":["(",",","،"],"retriggerCharacters":[",","،"]},
 "renameProvider":{"prepareProvider":true},
-"semanticTokensProvider":{"legend":{"tokenTypes":["function","type","struct","enum","enumMember","parameter","variable"],"tokenModifiers":["declaration"]},"full":{"delta":true},"range":true},
+"semanticTokensProvider":{"legend":{"tokenTypes":["function","type","struct","enum","enumMember","parameter","variable","interface","method"],"tokenModifiers":["declaration"]},"full":{"delta":true},"range":true},
 "documentSymbolProvider":true,
 "foldingRangeProvider":true,
 "documentFormattingProvider":true,
@@ -150,7 +150,7 @@
 ): وثيقة_جسون {
     ليكن النص: نص = نص_نتيجة_تهيئة_خادم_لغة();
     طابق حلل_جسون(&النص) مع
-    | نتيجة.خطأ(_) -> { أرجع ابن_رد_خطأ_جسون_اربيسي(المعرف, -32603, «Invalid server capabilities»); }
+    | نتيجة.فشل(_) -> { أرجع ابن_رد_خطأ_جسون_اربيسي(المعرف, -32603, «Invalid server capabilities»); }
     | نتيجة.نجح(الوثيقة) -> {
         طابق الوثيقة مع
         | { الجذر: الجذر, المصفوفات: المصفوفات, الكائنات: الكائنات } -> {
