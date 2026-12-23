@@ -1,4 +1,3 @@
-استورد sultanc_analyzer.protocol.model;
 استورد sultanc_analyzer.protocol.text_document;
 استورد sultanc_analyzer.protocol.serialize;
 استورد sultanc_analyzer.protocol.structure;

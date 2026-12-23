@@ -8,7 +8,6 @@
 استورد json.value;
 استورد sultanc_middle.names.symbols;
 استورد fnv.text_index_map;
-استورد std.text.compare;
 استورد std.text.number;
 
 عرف انسخ_نص_بروتوكول_دلالي(القيمة: &نص): نص {

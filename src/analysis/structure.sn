@@ -2,11 +2,6 @@
 استورد std.text.substring;
 استورد std.text.transform;
 استورد std.text.search;
-استورد std.fs.path;
-استورد std.fs.metadata;
-استورد std.env.environment;
-استورد std.text.compare;
-استورد std.text.from_bytes;
 
 // Syntax-level structure from the document text alone: bracket pairs, comment
 // and import blocks, import links. It needs no semantic analysis, so folding,

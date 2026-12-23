@@ -6,7 +6,6 @@
 استورد std.text.compare;
 استورد std.text.substring;
 استورد std.text.transform;
-استورد std.text.from_bytes;
 
 // Public std declarations for auto-import completion: `عام عرف`, `عام نوع` and
 // their `عام مرادف` spellings (the English names), with the module path that
