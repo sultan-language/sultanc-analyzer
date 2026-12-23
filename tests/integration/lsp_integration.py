@@ -613,6 +613,129 @@ def main():
         k.request('shutdown', None); k.notify('exit', None)
     check('supax: every member of a workspace resolves its imports', supax_workspace)
 
+    def supax_below_folder():
+        # The package of an open file comes from the Supax.toml nearest to the
+        # file, whichever folder the editor opened: a folder above the
+        # packages, an unrelated one or none. Its root file and its folders'
+        # root files hold `module` declarations, and its imports resolve.
+        supax = os.environ.get('SUPAX') or shutil.which('supax')
+        if not supax:
+            print('skip supax below the folder: set SUPAX'); return
+        ws = os.path.realpath(tempfile.mkdtemp(prefix='sultanc-analyzer-below-'))
+        manifest = lambda name, deps='': '[package]\nname = "' + name + '"\nversion = "0.1.0"\n\n[lib]\npath = "src"\n' + deps
+        files = {'en/Supax.toml': manifest('demo'),
+                 'en/src/demo.sn': 'module net { ar: شبكة };\n',
+                 'en/src/net/net.sn': 'module tcp { ar: اتصال };\n',
+                 'en/src/net/tcp.sn': 'public def one(): int {\n    return 1;\n}\n',
+                 'en/src/use.sn': 'import demo.net.tcp;\n\npublic def two(): int {\n    return one() + 1;\n}\n',
+                 'ar/Supax.toml': manifest('mithal'),
+                 'ar/src/mithal.sn': 'وحدة_نمطية net { ar: شبكة };\n',
+                 'ar/src/net/net.sn': 'وحدة_نمطية tcp { ar: اتصال };\n',
+                 'ar/src/net/tcp.sn': 'عام عرف واحد(): عدد {\n    أرجع 1;\n}\n',
+                 'ar/src/use.sn': 'استورد mithal.شبكة.اتصال;\n\nعام عرف اثنان(): عدد {\n    أرجع واحد() + 1;\n}\n',
+                 'group/Supax.toml': '[workspace]\nmembers = ["util", "app"]\n',
+                 'group/util/Supax.toml': manifest('util'),
+                 'group/util/src/numbers.sn': 'public def triple(x: int): int {\n    return x * 3;\n}\n',
+                 'group/app/Supax.toml': manifest('app', '\n[dependencies]\nutil = { path = "../util" }\n'),
+                 'group/app/src/app.sn': 'import util.numbers;\n\npublic def nine(): int {\n    return triple(3);\n}\n',
+                 'loose/loose.sn': 'module other { ar: أخرى };\n'}
+        for n, t in files.items():
+            os.makedirs(os.path.dirname(os.path.join(ws, n)), exist_ok=True)
+            open(os.path.join(ws, n), 'w', encoding='utf-8').write(t)
+        U = lambda n: 'file://' + os.path.join(ws, n)
+        opened = [n for n in files if n.endswith('.sn')]
+        definitions = {'en/src/use.sn': ('one(', 'en/src/net/tcp.sn'), 'ar/src/use.sn': ('واحد(', 'ar/src/net/tcp.sn'),
+                       'group/app/src/app.sn': ('triple(', 'group/util/src/numbers.sn')}
+        for root in (ws, os.path.join(ws, 'loose'), None):
+            k = Client([server], cwd=home, env=dict(os.environ, SUPAX=supax))
+            k.request('initialize', {'processId': None, 'rootUri': root and 'file://' + root, 'capabilities': {'textDocument': {'diagnostic': {}}},
+                                     'workspaceFolders': root and [{'uri': 'file://' + root, 'name': 'w'}], 'initializationOptions': {'checkOnSave': False}})
+            k.notify('initialized', {})
+            for n in opened:
+                k.notify('textDocument/didOpen', {'textDocument': {'uri': U(n), 'languageId': 'sultanc', 'version': 1, 'text': files[n]}})
+            errors = lambda n: [d['code'] for d in k.request('textDocument/diagnostic', {'textDocument': {'uri': U(n)}})['items'] if d['severity'] == 1]
+            got = {n: errors(n) for n in opened}
+            # A file of no package stays a standalone one.
+            assert got.pop('loose/loose.sn') == ['SULTANC-MODULE-OUTSIDE-ROOT-FILE'], (root, got)
+            assert not any(got.values()), (root, got)
+            for n, (call, target) in definitions.items():
+                at_call = {'textDocument': {'uri': U(n)}, 'position': at(files[n], call)}
+                found = k.request('textDocument/definition', at_call)
+                found = found if isinstance(found, list) else [found]
+                assert [g.get('uri') or g.get('targetUri') for g in found] == [U(target)], (root, n, found)
+            # A manifest written after its file was opened is read then.
+            open(os.path.join(ws, 'loose/Supax.toml'), 'w').write(manifest('loose').replace('"src"', '"."'))
+            k.notify('workspace/didChangeWatchedFiles', {'changes': [{'uri': U('loose/Supax.toml'), 'type': 1}]})
+            assert errors('loose/loose.sn') == [], (root, errors('loose/loose.sn'))
+            os.remove(os.path.join(ws, 'loose/Supax.toml'))
+            k.request('shutdown', None); k.notify('exit', None)
+    check('supax: an open file has the package of its nearest Supax.toml, whatever folder is open', supax_below_folder)
+
+    def supax_fails():
+        # supax missing, or refusing the manifest (a table it does not know):
+        # the server says so, and the package's own modules stay known.
+        supax = os.environ.get('SUPAX') or shutil.which('supax')
+        ws = os.path.realpath(tempfile.mkdtemp(prefix='sultanc-analyzer-fails-'))
+        manifest = lambda name, spelling, path: ('[package]\nname = "' + name + '"\nversion = "0.1.0"\n\n[package.names]\nar = "' + spelling
+                                                 + '"\n\n[lib]\npath = "' + path + '"\n\n[unknown]\nkey = 1\n')
+        files = {'en/Supax.toml': manifest('demo', 'عرض', 'src'),
+                 'en/src/demo.sn': 'module net { ar: شبكة };\n',
+                 'en/src/net.sn': 'public def one(): int {\n    return 1;\n}\n',
+                 'en/src/use.sn': 'import demo.net;\n\npublic def two(): int {\n    return one() + 1;\n}\n',
+                 'ar/Supax.toml': manifest('mithal', 'مثال', 'src/mithal.sn'),
+                 'ar/src/mithal.sn': 'وحدة_نمطية net { ar: شبكة };\n',
+                 'ar/src/net.sn': 'عام عرف واحد(): عدد {\n    أرجع 1;\n}\n',
+                 'ar/src/use.sn': 'استورد مثال.شبكة;\n\nعام عرف اثنان(): عدد {\n    أرجع واحد() + 1;\n}\n'}
+        for n, t in files.items():
+            os.makedirs(os.path.dirname(os.path.join(ws, n)), exist_ok=True)
+            open(os.path.join(ws, n), 'w', encoding='utf-8').write(t)
+        for path in ['/nonexistent/supax'] + ([supax] if supax else []):
+            for folder in ('en', 'ar', ''):
+                root = 'file://' + os.path.join(ws, folder)
+                k = Client([server], cwd=home, env=dict(os.environ, SUPAX=path))
+                k.request('initialize', {'processId': None, 'rootUri': root, 'capabilities': {'textDocument': {'diagnostic': {}}},
+                                         'workspaceFolders': [{'uri': root, 'name': 'w'}], 'initializationOptions': {'checkOnSave': False}})
+                k.notify('initialized', {})
+                for n in [n for n in files if n.endswith('.sn') and n.startswith(folder)]:
+                    u = 'file://' + os.path.join(ws, n)
+                    k.notify('textDocument/didOpen', {'textDocument': {'uri': u, 'languageId': 'sultanc', 'version': 1, 'text': files[n]}})
+                    errors = [d['code'] for d in k.request('textDocument/diagnostic', {'textDocument': {'uri': u}})['items'] if d['severity'] == 1]
+                    assert errors == [], (path, folder, n, errors)
+                warned = [m['params']['message'] for m in k.notes if m.get('method') == 'window/showMessage']
+                assert len(warned) == (1 if folder else 2) and all('supax' in m for m in warned), (path, folder, warned)
+                k.request('shutdown', None); k.notify('exit', None)
+    check('supax: a package keeps its own modules when supax fails', supax_fails)
+
+    def supax_through_link():
+        # The folder opened through a symbolic link: Supax writes real paths,
+        # the editor's uris hold the link.
+        supax = os.environ.get('SUPAX') or shutil.which('supax')
+        if not supax:
+            print('skip supax through a link: set SUPAX'); return
+        ws = os.path.realpath(tempfile.mkdtemp(prefix='sultanc-analyzer-link-'))
+        files = {'Supax.toml': '[package]\nname = "demo"\nversion = "0.1.0"\n\n[lib]\npath = "src"\n',
+                 'src/demo.sn': 'module net { ar: شبكة };\n',
+                 'src/net.sn': 'public def one(): int {\n    return 1;\n}\n',
+                 'src/use.sn': 'import demo.net;\n\npublic def two(): int {\n    return one() + 1;\n}\n'}
+        for n, t in files.items():
+            os.makedirs(os.path.dirname(os.path.join(ws, 'real', n)), exist_ok=True)
+            open(os.path.join(ws, 'real', n), 'w', encoding='utf-8').write(t)
+        os.symlink(os.path.join(ws, 'real'), os.path.join(ws, 'link'))
+        U = lambda n: 'file://' + os.path.join(ws, 'link', n)
+        k = Client([server], cwd=home, env=dict(os.environ, SUPAX=supax))
+        k.request('initialize', {'processId': None, 'rootUri': U(''), 'capabilities': {'textDocument': {'diagnostic': {}}},
+                                 'workspaceFolders': [{'uri': U(''), 'name': 'w'}], 'initializationOptions': {'checkOnSave': False}})
+        k.notify('initialized', {})
+        for n in ('src/demo.sn', 'src/net.sn', 'src/use.sn'):
+            k.notify('textDocument/didOpen', {'textDocument': {'uri': U(n), 'languageId': 'sultanc', 'version': 1, 'text': files[n]}})
+            errors = [d['code'] for d in k.request('textDocument/diagnostic', {'textDocument': {'uri': U(n)}})['items'] if d['severity'] == 1]
+            assert errors == [], (n, errors)
+        found = k.request('textDocument/definition', {'textDocument': {'uri': U('src/use.sn')}, 'position': at(files['src/use.sn'], 'one(')})
+        found = found if isinstance(found, list) else [found]
+        assert [g.get('uri') or g.get('targetUri') for g in found] == [U('src/net.sn')], found
+        k.request('shutdown', None); k.notify('exit', None)
+    check('supax: a folder opened through a symbolic link', supax_through_link)
+
     def formatting():
         # The compiler's formatter (sultanc_format): the edits turn the text
         # into exactly what `sultanc fmt` writes; a file that does not parse

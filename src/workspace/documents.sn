@@ -63,9 +63,13 @@
     الإلغاء: مشترك<حالة_إلغاء_واجهة>,
     // Why الإلغاء was set: 1 $/cancelRequest, 2 a change of the document.
     سبب_الإلغاء: مشترك<ذرة_ط32>,
-    // The workspace folders' Supax package graphs (workspace/folders.sn
-    // keeps them; the server copies them here after each refresh).
+    // The Supax package graphs: the workspace folders' (workspace/folders.sn
+    // keeps them; the server copies them here after each refresh), then those
+    // of the open documents' packages that no folder's graph holds.
     المخططات: متجه مخطط_حزم_لغة,
+    // The folders whose Supax.toml was read for المخططات, those supax failed
+    // in included: each is read once until the next refresh.
+    مجلدات_البيانات: متجه نص,
     // The compiler's incremental analysis sessions
     // (compiler/sultanc_ide/src/incremental_analysis.sn): one for the project
     // analysis and one for document analyses. A session keeps std and the
@@ -108,6 +112,7 @@
             الإلغاء: استنسخ_مشترك(&(*هذا).الإلغاء),
             سبب_الإلغاء: استنسخ_مشترك(&(*هذا).سبب_الإلغاء),
             المخططات: استنسخ(&(*هذا).المخططات),
+            مجلدات_البيانات: استنسخ(&(*هذا).مجلدات_البيانات),
             الجلسات: استنسخ_مشترك(&(*هذا).الجلسات),
             أسطر_تلميح_القوس: (*هذا).أسطر_تلميح_القوس,
             عوازل_الاتجاه: (*هذا).عوازل_الاتجاه
@@ -379,6 +384,7 @@
         الإلغاء: أنشئ_مشترك(حالة_إلغاء_واجهة_جديدة()),
         سبب_الإلغاء: أنشئ_مشترك(أنشئ_ذرة_ط32(0 مثل ط32)),
         المخططات: [],
+        مجلدات_البيانات: [],
         الجلسات: أنشئ_مشترك(أنشئ_قفل(جلسات_جديدة_لغة())),
         أسطر_تلميح_القوس: 25,
         عوازل_الاتجاه: خطأ
