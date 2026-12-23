@@ -1,24 +1,23 @@
 استورد std.sync.arc;
 استورد sultanc_analyzer.analysis.frontend;
-استورد compiler.test_mode.discovery;
-استورد compiler.backend.target.target_model;
-استورد compiler.frontend.tooling_completion;
+استورد sultanc_test_harness.discovery;
+استورد sultanc_target.spec.target_model;
+استورد sultanc_ide.tooling_completion;
 استورد sultanc_analyzer.workspace.documents;
 استورد sultanc_analyzer.workspace.positions;
 استورد sultanc_analyzer.protocol.text_document;
-استورد compiler.frontend.semantic_pipeline;
-استورد compiler.frontend.names.symbols;
-استورد compiler.frontend.names.identifiers;
-استورد compiler.frontend.names.scopes;
-استورد compiler.frontend.names.resolved_bindings;
-استورد compiler.frontend.names.tooling_queries;
-استورد compiler.frontend.names.import_queries;
-استورد compiler.frontend.tooling_facts;
-استورد compiler.source.source_file;
-استورد compiler.source.span;
-استورد compiler.frontend.types.type_semantic_shape_queries;
+استورد sultanc_interface.analysis.semantic_pipeline;
+استورد sultanc_middle.names.symbols;
+استورد sultanc_span.names.identifiers;
+استورد sultanc_middle.names.scopes;
+استورد sultanc_ide.names.tooling_queries;
+استورد sultanc_middle.names.import_queries;
+استورد sultanc_middle.tooling_facts;
+استورد sultanc_span.source_map.source_file;
+استورد sultanc_span.span;
+استورد sultanc_middle.types.type_semantic_shape_queries;
 استورد std.encoding.positions;
-استورد std.uri.uri;
+استورد uri.uri;
 استورد std.text.substring;
 استورد std.text.transform;
 استورد std.text.from_bytes;
@@ -30,22 +29,20 @@
 استورد sultanc_analyzer.analysis.keywords;
 استورد sultanc_analyzer.analysis.library_index;
 استورد sultanc_analyzer.analysis.structure;
-استورد compiler.frontend.types.tooling_queries;
-استورد compiler.frontend.types.type_registry;
-استورد compiler.frontend.types.type_identity;
-استورد compiler.frontend.types.type_context;
-استورد compiler.frontend.types.type_model;
-استورد compiler.frontend.names.name_context;
-استورد compiler.diagnostics.schema;
-استورد compiler.frontend.identifier_identity;
-استورد compiler.frontend.ast.unit;
-استورد compiler.frontend.ast.declarations;
-استورد compiler.frontend.ast.name;
-استورد compiler.frontend.tooling_queries;
-استورد compiler.frontend.names.reference_queries;
-استورد compiler.frontend.names.tooling_queries;
-استورد compiler.frontend.names.import_queries;
-استورد compiler.frontend.tooling_facts;
+استورد sultanc_middle.types.tooling_queries;
+استورد sultanc_middle.types.type_registry;
+استورد sultanc_middle.types.type_identity;
+استورد sultanc_middle.types.type_context;
+استورد sultanc_middle.names.name_context;
+استورد sultanc_error_codes.schema;
+استورد sultanc_span.names.identifier_identity;
+استورد sultanc_ast.unit;
+استورد sultanc_ide.tooling_queries;
+استورد sultanc_ide.navigation;
+استورد sultanc_ide.names.reference_queries;
+استورد sultanc_ide.names.tooling_queries;
+استورد sultanc_middle.names.import_queries;
+استورد sultanc_middle.tooling_facts;
 
 @@اشتق(استنساخ)
 عام بنية موقع_دلالي_لغة {
@@ -2531,6 +2528,14 @@
     أرجع الإدراج;
 }
 
+// What ends an import inserted at that line: a blank line separates the first
+// import of a file from the code after it, as in the compiler's own fix
+// (compiler/sultanc_typeck/src/suggestion_edits.sn أضف_إصلاح_استيراد_وحدة).
+عام عرف نهاية_استيراد_مدرج_لغة(سطر_الإدراج: طبيعي): نص {
+    إذا (سطر_الإدراج == 0) { أرجع ";\n\n"; };
+    أرجع ";\n";
+}
+
 عام عرف اقتراحات_استيراد_تلقائي_لغة(
     المستند: &مستند_لغة_مفتوح,
     الموضع: موضع_تغيير_لغة,
@@ -2567,7 +2572,7 @@
                 ك := ك + 1;
             }
             إذا (!مستورد && !موجود) {
-                ليكن أجزاء_السطر: متجه نص = [استنسخ(&كلمة_الاستيراد), استنسخ(&(*المدخل).الوحدة), ";\n"];
+                ليكن أجزاء_السطر: متجه نص = [استنسخ(&كلمة_الاستيراد), استنسخ(&(*المدخل).الوحدة), نهاية_استيراد_مدرج_لغة(سطر_الإدراج)];
                 ليكن نص_الإدراج: نص = صل_النصوص(&أجزاء_السطر, &فارغ);
                 ليكن الإدراج: إدراج_استيراد_لغة = { السطر: سطر_الإدراج, النص: استنسخ(&نص_الإدراج) };
                 ليكن أجزاء_التفصيل: متجه نص = [قص_النص(&نص_الإدراج)];
@@ -2595,10 +2600,9 @@
 }
 
 
-// Go to Implementation for the one relationship SultanC has: a declaration
-// written once per target (`if (os == linux) { ... } else { ... }` at module
-// level). The compiler analyses the host branch and records the name spans
-// of the declarations it left out (وحدة_مصدر.المستبعدة_للهدف). The
+// Go to Implementation for a declaration written once per configuration
+// (`@@cfg(target_os = "linux")` before each). The compiler analyses the one
+// its configuration keeps and records the name spans of those it left out (وحدة_مصدر.أسماء_مستبعدة_بالتكوين). The
 // implementations of a name are its top-level declarations in the declaring
 // module, active and excluded, matched by identifier identity. Works from
 // a use, from the active declaration, or from an excluded declaration.
@@ -2627,8 +2631,8 @@
         ف := ف + 1;
     }
     ف := 0;
-    طالما (ف < (الطول((*الوحدة).المستبعدة_للهدف) مثل طبيعي)) {
-        ألحق(الناتج, (*الوحدة).المستبعدة_للهدف[ف]);
+    طالما (ف < (الطول((*الوحدة).أسماء_مستبعدة_بالتكوين) مثل طبيعي)) {
+        ألحق(الناتج, (*الوحدة).أسماء_مستبعدة_بالتكوين[ف]);
         ف := ف + 1;
     }
     أرجع الناتج;
@@ -2656,13 +2660,13 @@
         ليكن نطاق_الاسم: متغير اختياري نطاق = اختياري.لا_شيء();
         طابق رمز_لقطة_عند_موضع_لغة(اللقطة, المستند, الموضع) مع
         | اختياري.موجود(الرمز) -> {
-            // The compiler's relation: the declaration and the same name in
-            // the module's other `if (target...)` branches.
+            // The compiler's relation: the declaration and the ones of the
+            // same name a false `@@cfg` removed from the module.
             طابق تصريح_رمز_واجهة(الواجهة, الرمز) مع
             | اختياري.لا_شيء -> { أرجع الناتج; }
             | اختياري.موجود(التصريح) -> {
                 ليكن النطاقات: متغير متجه نطاق = [التصريح.نطاق_الاسم];
-                ليكن الأخرى: متجه نطاق = تصريحات_لأهداف_أخرى_واجهة(الواجهة, الرمز);
+                ليكن الأخرى: متجه نطاق = تصريحات_مستبعدة_بالتكوين_واجهة(الواجهة, الرمز);
                 ليكن ف: متغير طبيعي = 0;
                 طالما (ف < (الطول(الأخرى) مثل طبيعي)) { ألحق(النطاقات, الأخرى[ف]); ف := ف + 1; }
                 ليكن المواقع: متجه اختياري موقع_دلالي_لغة = مواقع_نطاقات_واجهة_لغة(الواجهة, &النطاقات);
@@ -2686,8 +2690,8 @@
                     ليكن و: متغير طبيعي = 0;
                     طالما (و < (الطول((*الواجهة).الوحدات) مثل طبيعي)) {
                         ليكن م: متغير طبيعي = 0;
-                        طالما (م < (الطول((*الواجهة).الوحدات[و].المستبعدة_للهدف) مثل طبيعي)) {
-                            ليكن مرشح: نطاق = (*الواجهة).الوحدات[و].المستبعدة_للهدف[م];
+                        طالما (م < (الطول((*الواجهة).الوحدات[و].أسماء_مستبعدة_بالتكوين) مثل طبيعي)) {
+                            ليكن مرشح: نطاق = (*الواجهة).الوحدات[و].أسماء_مستبعدة_بالتكوين[م];
                             إذا (نطاق_يحوي_بايتا_لغة(مرشح, المصدر, البايت)) { نطاق_الاسم := اختياري.موجود(مرشح); };
                             م := م + 1;
                         }
@@ -2869,54 +2873,6 @@
     أرجع صل_النصوص(&الأجزاء, &بلا);
 }
 
-// Ranges of imports nothing in the document resolves through, repeated
-// imports and unneeded selected names (استيرادات_غير_مستخدمة_واجهة), for
-// "unnecessary" hints. Nothing when the document's names did not bind.
-عام عرف نطاقات_استيرادات_زائدة_لغة(
-    اللقطة: &لقطة_تحليل_واجهة_لغة,
-    المستند: &مستند_لغة_مفتوح
-): متجه نطاق_تغيير_لغة {
-    ليكن الناتج: متغير متجه نطاق_تغيير_لغة = [];
-    ليكن ل: لقطة_تحليل_واجهة_لغة = *اللقطة;
-    طابق ل.الواجهة مع
-    | اختياري.لا_شيء -> { أرجع الناتج; }
-    | اختياري.موجود(مشترك_الواجهة) -> {
-        ليكن الواجهة: &نتيجة_واجهة_وحدة = اقرأ_مشترك(&مشترك_الواجهة);
-        طابق معرف_مصدر_مستند_لغة(الواجهة, المستند) مع
-        | اختياري.لا_شيء -> { أرجع الناتج; }
-        | اختياري.موجود(المصدر) -> {
-            ليكن الاكتمال: اكتمال_مصدر_أدوات = اكتمال_مصدر_واجهة(الواجهة, المصدر);
-            إذا (!الاكتمال.الأسماء) { أرجع الناتج; };
-            ليكن الزائدة: متجه استيراد_غير_مستخدم = استيرادات_غير_مستخدمة_واجهة(الواجهة, المصدر);
-            ليكن النطاقات: متغير متجه نطاق = [];
-            ليكن ف: متغير طبيعي = 0;
-            طالما (ف < (الطول(الزائدة) مثل طبيعي)) {
-                إذا (الزائدة[ف].مكرر || عبارة_كلها_غير_مستخدمة_لغة(&الزائدة, ف)) {
-                    طابق الزائدة[ف].نطاق_العبارة مع
-                    | اختياري.موجود(العبارة) -> { ألحق(النطاقات, العبارة); }
-                    | اختياري.لا_شيء -> { };
-                } وإلا {
-                    ليكن ن: متغير طبيعي = 0;
-                    طالما (ن < (الطول(الزائدة[ف].الأسماء_غير_المستخدمة) مثل طبيعي)) {
-                        ألحق(النطاقات, الزائدة[ف].الأسماء_غير_المستخدمة[ن]);
-                        ن := ن + 1;
-                    }
-                };
-                ف := ف + 1;
-            }
-            ليكن المواقع: متجه اختياري موقع_دلالي_لغة = مواقع_نطاقات_واجهة_لغة(الواجهة, &النطاقات);
-            ف := 0;
-            طالما (ف < (الطول(المواقع) مثل طبيعي)) {
-                طابق استنسخ(&المواقع[ف]) مع
-                | اختياري.موجود(الموقع) -> { ألحق(الناتج, الموقع.النطاق); }
-                | اختياري.لا_شيء -> { };
-                ف := ف + 1;
-            }
-            أرجع الناتج;
-        };
-    };
-}
-
 // Whether the whole import statement of entry الموضع can go: the compiler's
 // per-statement flag (`العبارة_غير_مستخدمة`, true when every relation of the
 // statement is unused; `from m import a, b` gives one relation per module).
@@ -2929,7 +2885,7 @@
 
 // ---- Tests (`@@test` / `@@اختبار`, docs/en/reference/testing.md) ----------
 // The document's tests as `sultanc test` finds them: the compiler's discovery
-// (compiler/test_mode/discovery.sn اكتشف_اختبارات) over the document's source
+// (compiler/sultanc_test_harness/src/discovery.sn اكتشف_اختبارات) over the document's source
 // in the analysed interface, for the analysis target. A test the compiler
 // would reject (parameters, a generic or external function, not a function)
 // is listed as not runnable; its diagnostic comes with the build.

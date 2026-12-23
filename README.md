@@ -50,7 +50,7 @@ The server is part of the SultanC toolchain: it is installed next to the compile
    tools/install.sh /path/to/sultanc     # the checkout the compiler was installed from
    ```
 
-   Without an argument, `tools/install.sh` builds against the compiler sources named in `Supax.toml` (`main` of the compiler repository). Set `SUPAX_HOME` to install somewhere other than `~/.supax`.
+   Without an argument, `tools/install.sh` builds against the compiler sources named in `tools/compiler-source.sh` (`main` of the compiler repository). Set `SUPAX_HOME` to install somewhere other than `~/.supax`.
 
 Editors then find it on their own: the **SultanC** VS Code extension looks in `~/.supax/bin`, other editors start `sultanc-analyzer` from `PATH` ([docs/EDITORS.md](docs/EDITORS.md)). The server finds its standard library next to itself, as the compiler does, so it runs from any working directory.
 
@@ -58,14 +58,13 @@ Running, checking and testing programs use the compiler: the `compilerPath` opti
 
 ## Build from source
 
-The server links the compiler's frontend, so it is built against the [SultanC compiler](https://github.com/sultan-language/sultanc) sources. `Supax.toml` names them:
+The server links the compiler's packages (`compiler/*` in its repository), so it is built against the [SultanC compiler](https://github.com/sultan-language/sultanc) sources. `Supax.toml` lists the packages it uses, by their path under `build/deps/compiler`, which the build links to those sources; the packages of the Supax index (`json`, `toml`, `uri`, `fnv`) come from the index.
 
-```toml
-[dependencies]
-compiler = { git = "https://github.com/sultan-language/sultanc", branch = "main" }
-```
+Requirements:
 
-Requirements: `git`, and a SultanC compiler (`sultanc`) that can compile those sources: `$SULTANC`, `~/.supax/bin/sultanc` (Supax's installer), or `sultanc` on `PATH`.
+- `git`;
+- a SultanC compiler (`sultanc`) that can compile those sources: `$SULTANC`, `~/.supax/bin/sultanc` (Supax's installer), or `sultanc` on `PATH`;
+- Supax: `$SUPAX`, `~/.supax/bin/supax`, or `supax` on `PATH`. A built compiler checkout holds one of each, which are used first.
 
 ```sh
 tools/build.sh
@@ -78,8 +77,6 @@ To build against a local compiler checkout instead (when working on the compiler
 ```sh
 tools/build.sh /path/to/sultanc       # writes /path/to/sultanc/build/sultanc-analyzer
 ```
-
-`supax build` will build the same package once Supax resolves a package in a subdirectory of a git dependency (the compiler is `compiler/Supax.toml` in its repository; see [docs/COMPILER_REQUESTS.md](docs/COMPILER_REQUESTS.md), S1).
 
 Release archives for every supported platform, laid out as the toolchain prefix, are built with `tools/dist.sh`; the compiler cross-compiles and links each target itself. See [docs/RELEASING.md](docs/RELEASING.md).
 

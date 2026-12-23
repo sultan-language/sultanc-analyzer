@@ -1,8 +1,8 @@
-استورد std.json.parse;
+استورد json.parse;
 استورد sultanc_analyzer.protocol.model;
 استورد sultanc_analyzer.protocol.text_document;
-استورد std.json.value;
-استورد std.collections.text_index_map;
+استورد json.value;
+استورد fnv.text_index_map;
 استورد std.text.number;
 
 عام عرف ابن_رد_خطأ_جسون_اربيسي(

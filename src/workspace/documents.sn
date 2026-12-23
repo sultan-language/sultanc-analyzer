@@ -1,11 +1,11 @@
 استورد std.sync.arc;
 استورد std.sync.atomic;
 استورد std.sync.mutex;
-استورد compiler.frontend.incremental_analysis;
-استورد compiler.frontend.cancellation;
-استورد std.collections.text_index_map;
+استورد sultanc_ide.incremental_analysis;
+استورد sultanc_span.cancellation;
+استورد fnv.text_index_map;
 استورد std.encoding.positions;
-استورد std.uri.uri;
+استورد uri.uri;
 استورد std.fs.path;
 استورد std.fs.read_file;
 استورد std.text.compare;
@@ -67,7 +67,7 @@
     // keeps them; the server copies them here after each refresh).
     المخططات: متجه مخطط_حزم_لغة,
     // The compiler's incremental analysis sessions
-    // (compiler/frontend/incremental_analysis.sn): one for the project
+    // (compiler/sultanc_ide/src/incremental_analysis.sn): one for the project
     // analysis and one for document analyses. A session keeps std and the
     // unchanged modules analysed; a request of another shape (another entry,
     // other inputs, another environment) starts it afresh by itself.

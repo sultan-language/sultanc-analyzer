@@ -5,17 +5,16 @@
 استورد sultanc_analyzer.workspace.positions;
 استورد sultanc_analyzer.analysis.structure;
 استورد sultanc_analyzer.analysis.semantic_queries;
-استورد std.json.value;
-استورد std.json.parse;
+استورد json.value;
+استورد json.parse;
 استورد sultanc_analyzer.protocol.serialize;
 استورد std.text.number;
 استورد std.text.from_bytes;
-استورد std.uri.uri;
-استورد compiler.format.format;
-استورد compiler.format.edits;
+استورد uri.uri;
+استورد sultanc_format.format;
 
 // Structure responses are written as JSON text and parsed once into the shared
-// document model: the shape stays readable and strings are escaped by std.json.
+// document model: the shape stays readable and strings are escaped by json.
 
 عام عرف ألحق_موضع_جسون_لغة(الناتج: &متغير متجه ط8, الموضع: موضع_تغيير_لغة): فراغ {
     ألحق_بايتات_نص(الناتج, «{"line":»);
@@ -322,7 +321,7 @@
 
 
 // textDocument/formatting and rangeFormatting: the compiler's formatter
-// (compiler/format/format.sn), the one `sultanc fmt` uses. Its edits are byte
+// (compiler/sultanc_format/src/format.sn), the one `sultanc fmt` uses. Its edits are byte
 // offsets into the document's text, mapped to LSP ranges here. A document
 // that does not lex or parse is not formatted: the answer is null, and its
 // diagnostics already show why. A range is formatted exactly as the whole

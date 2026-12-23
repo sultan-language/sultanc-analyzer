@@ -4,7 +4,7 @@
 استورد sultanc_analyzer.protocol.structure;
 استورد sultanc_analyzer.workspace.documents;
 استورد sultanc_analyzer.analysis.semantic_queries;
-استورد compiler.frontend.names.symbols;
+استورد sultanc_middle.names.symbols;
 استورد std.text.number;
 استورد std.text.from_bytes;
 استورد std.text.transform;

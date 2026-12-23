@@ -3,16 +3,13 @@
 استورد sultanc_analyzer.protocol.diagnostics;
 استورد sultanc_analyzer.analysis.frontend;
 استورد sultanc_analyzer.workspace.documents;
-استورد std.json.value;
-استورد std.collections.text_index_map;
+استورد json.value;
+استورد fnv.text_index_map;
 استورد std.fs.read_file;
 استورد std.text.number;
 استورد std.text.compare;
 استورد std.text.transform;
-استورد compiler.diagnostics.record;
-استورد compiler.diagnostics.schema;
-استورد compiler.diagnostics.identity;
-استورد compiler.diagnostics.engine;
+استورد sultanc_errors.record;
 
 // LSP workspace/diagnostic adapter. تحليل المشروع واكتشاف مصادره يبقيان عند
 // واجهة المترجم المقننة؛ هذه الوحدة تجمع تقارير البروتوكول فقط.

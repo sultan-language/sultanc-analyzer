@@ -2,5 +2,5 @@ __pycache__/
 *.pyc
 /build/
 /dist/
-# Records the local path of ../sultanc/compiler.
+# Records the local path of the compiler checkout.
 Supax.lock

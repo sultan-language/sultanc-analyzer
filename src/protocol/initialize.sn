@@ -1,5 +1,5 @@
 استورد std.text.search;
-استورد std.json.value;
+استورد json.value;
 
 // نماذج wire الخاصة بتهيئة LSP ومساحات العمل. تحويل URI إلى مسار يبقى في workspace.
 عام بنية وصف_مجلد_مساحة_عمل_لغة {

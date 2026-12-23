@@ -2,7 +2,7 @@
 # Runs the end-to-end tests of sultanc-analyzer.
 #
 #   tests/run.sh                                   the server tools/build.sh built
-#                                                  from the compiler's git dependency
+#                                                  against build/deps/sultanc
 #   tests/run.sh /path/to/sultanc [path/to/server]  a local checkout (the server
 #                                                  defaults to its build/sultanc-analyzer)
 #

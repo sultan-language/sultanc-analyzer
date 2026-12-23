@@ -150,7 +150,7 @@ def main():
 
     def hover_std():
         h = hover(EN, en_text, 'println(int')
-        assert '`fn(&string): result int, int`' in h, h
+        assert '`fn(&str): result int, int`' in h, h
     check('hover: std function resolves from the checkout', hover_std)
 
     def completion():
@@ -351,7 +351,8 @@ def main():
                                                  'context': {'diagnostics': [], **({'only': only} if only else {})}}, timeout=120)
         c4.request('textDocument/diagnostic', {'textDocument': {'uri': U('missing.sn')}})
         fix = [a for a in act('missing.sn', RANGE(1, 4, 1, 4)) if a['kind'] == 'quickfix']
-        # The compiler's import-module suggestion (its own words), preferred.
+        # `std.io.println` is not loaded for this file, so the server's own
+        # add-import, preferred, with the blank line the compiler's fix writes.
         assert len(fix) == 1 and fix[0]['isPreferred'], fix
         assert fix[0]['edit']['changes'][U('missing.sn')] == [{'range': RANGE(0, 0, 0, 0), 'newText': 'import std.io.println;\n\n'}], fix
         organized = act('en.sn', RANGE(0, 0, 0, 0), ['source.organizeImports'])
@@ -477,7 +478,7 @@ def main():
     check('compiler quick fixes: keyword typo, missing and misplaced semicolon', compiler_fixes)
 
     def compiler_suggestions():
-        # Suggestions from compiler.diagnostics.suggestions (e8d68f0): wording
+        # Suggestions from sultanc_errors.suggestions (e8d68f0): wording
         # in the document's language, the compiler's UTF-16 positions (the
         # `deref` edit sits after a character outside the BMP), preferred only
         # when machine-applicable, `key` and `applicability` in data.fixes.
@@ -575,8 +576,45 @@ def main():
         k.request('shutdown', None); k.notify('exit', None)
     check('supax: project from the package graph, re-run on Supax.toml change, warning without supax', supax_package_graph)
 
+    def supax_workspace():
+        # A `[workspace]` root without `[package]`: every member's files
+        # resolve their imports, those of a member no other member uses too.
+        supax = os.environ.get('SUPAX') or shutil.which('supax')
+        if not supax:
+            print('skip supax workspace: set SUPAX'); return
+        ws = tempfile.mkdtemp(prefix='sultanc-analyzer-workspace-')
+        manifest = lambda name, deps='': '[package]\nname = "' + name + '"\nversion = "0.1.0"\n\n[lib]\npath = "src"\n' + deps
+        uses_util = '\n[dependencies]\nutil = { path = "../util" }\n'
+        files = {'Supax.toml': '[workspace]\nmembers = ["libs/*"]\n',
+                 'libs/util/Supax.toml': manifest('util'),
+                 'libs/util/src/numbers.sn': 'public def triple(x: int): int { return x * 3; }\n',
+                 'libs/app/Supax.toml': manifest('app', uses_util),
+                 'libs/app/src/app.sn': 'import util.numbers;\n\npublic def nine(): int {\n    return triple(3);\n}\n',
+                 'libs/other/Supax.toml': manifest('other', uses_util),
+                 'libs/other/src/other.sn': 'import util.numbers;\n\npublic def six(): int {\n    return triple(2);\n}\n'}
+        for n, t in files.items():
+            os.makedirs(os.path.dirname(os.path.join(ws, n)), exist_ok=True)
+            open(os.path.join(ws, n), 'w', encoding='utf-8').write(t)
+        U = lambda n: 'file://' + os.path.join(os.path.realpath(ws), n)
+        k = Client([server], cwd=home)
+        k.request('initialize', {'processId': None, 'rootUri': U(''), 'capabilities': {'textDocument': {'diagnostic': {}}},
+                                 'workspaceFolders': [{'uri': U(''), 'name': 'ws'}], 'initializationOptions': {'checkOnSave': False}})
+        k.notify('initialized', {})
+        for n in ('libs/app/src/app.sn', 'libs/other/src/other.sn'):
+            k.notify('textDocument/didOpen', {'textDocument': {'uri': U(n), 'languageId': 'sultanc', 'version': 1, 'text': files[n]}})
+            errors = [d for d in k.request('textDocument/diagnostic', {'textDocument': {'uri': U(n)}})['items'] if d['severity'] == 1]
+            assert errors == [], (n, errors)
+            at_call = {'textDocument': {'uri': U(n)}, 'position': at(files[n], 'triple(')}
+            got = k.request('textDocument/definition', at_call)
+            got = got if isinstance(got, list) else [got]
+            assert [g.get('uri') or g.get('targetUri') for g in got] == [U('libs/util/src/numbers.sn')], (n, got)
+        messages = [n['params']['message'] for n in k.notes if n.get('method') in ('window/showMessage', 'window/logMessage')]
+        assert not [m for m in messages if 'supax' in m], messages
+        k.request('shutdown', None); k.notify('exit', None)
+    check('supax: every member of a workspace resolves its imports', supax_workspace)
+
     def formatting():
-        # The compiler's formatter (compiler/format): the edits turn the text
+        # The compiler's formatter (sultanc_format): the edits turn the text
         # into exactly what `sultanc fmt` writes; a file that does not parse
         # gets null; a range gets only the edits that touch it.
         files = {'a.sn': 'عرف   الرئيسية( ):عدد{\n  ليكن س:عدد=1 ;\n        أرجع س;}\n',
@@ -623,13 +661,14 @@ def main():
         assert got[0]['textEdit']['range'] == RANGE(3, 13, 3, 13), got[0]
         got = items('t2.sn', 3, 11)
         assert [(i['label'], i['kind'], i['detail']) for i in got] == [('س', 5, 'عدد'), ('ص', 5, 'عدد')], got
-        io = ['buffered_writer', 'io', 'log', 'print', 'print_failure', 'print_formatted', 'println',
-              'read_line', 'reader', 'writer']
+        io = ['adapters', 'buffered_reader', 'buffered_writer', 'cursor', 'io', 'print', 'print_failure',
+              'print_formatted', 'println', 'read_line', 'reader', 'writer']
         # An Arabic file: the Arabic spellings first (each naming its module),
         # then the canonical names.
         io_ar = [('اطبع', 'print'), ('اطبع_سطر', 'println'), ('اطبع_فشل', 'print_failure'),
-                 ('اطبع_منسقا', 'print_formatted'), ('اقرأ_سطر', 'read_line'), ('سجل', 'log'),
-                 ('قارئ', 'reader'), ('كاتب', 'writer'), ('كاتب_مؤقت', 'buffered_writer')]
+                 ('اطبع_منسقا', 'print_formatted'), ('اقرأ_سطر', 'read_line'),
+                 ('قارئ', 'reader'), ('قارئ_مؤقت', 'buffered_reader'), ('كاتب', 'writer'),
+                 ('كاتب_مؤقت', 'buffered_writer'), ('مؤشر', 'cursor'), ('محولات', 'adapters')]
         got = items('t3.sn', 0, 18)
         assert [(i['label'], i.get('detail')) for i in got[:len(io_ar)]] == io_ar, got
         assert [(i['label'], i['kind']) for i in got[len(io_ar):]] == [(n, 9) for n in io], got
@@ -650,16 +689,16 @@ def main():
         got = [i['label'] for i in items('t8.sn', 0, 11)]
         assert 'fs' in got and 'io' in got and 'archivos' not in got and 'ملفات' not in got, got
         got = items('t9.sn', 0, 15)
-        assert (got[0]['label'], got[0]['detail']) == ('أخطاء', 'error'), got[:2]
+        assert [(i['label'], i['detail']) for i in got[:2]] == [('أثر_المكدس', 'backtrace'), ('أخطاء', 'error')], got[:2]
         assert 'archivos' not in [i['label'] for i in got] and 'io' in [i['label'] for i in got], got
         c4.request('shutdown', None); c4.notify('exit', None)
     check('completion at the cursor on unfinished lines: fields (en, ar), import path, scope, constructors, string, module path', completion_at_cursor)
 
     def test_discovery():
-        # sultanc/tests: the compiler's discovery (test_mode/discovery.sn) of
+        # sultanc/tests: the compiler's discovery (sultanc_test_harness/src/discovery.sn) of
         # `@@test` / `@@اختبار` functions; a test with parameters is listed as
         # not runnable (`sultanc test` rejects it: SULTANC-TEST-PARAMETERS).
-        files = {'en.sn': 'import std.debug.assert;\n\n@@test\ndef doubles(): unit {\n    assert(2 * 2 == 4);\n}\n\n@@test\ndef takes(x: int): unit { }\n\ndef main(): int { return 0; }\n',
+        files = {'en.sn': 'import std.debug.assert;\n\n@@test\ndef doubles(): unit {\n    assert(2 * 2 == 4);\n}\n\n@@test\ndef takes(_x: int): unit { }\n\ndef main(): int { return 0; }\n',
                  'ar.sn': 'استورد المكتبة.تنقيح.تأكيد;\n\n@@اختبار\nعرف يضاعف(): فراغ {\n    تأكد(2 * 2 == 4);\n}\n',
                  'none.sn': 'def main(): int { return 0; }\n'}
         c4, U = refactor_session(files)
@@ -678,16 +717,16 @@ def main():
     def implementation():
         # Per-target declarations: the host (linux, the test machine) is active,
         # the others are excluded by the compiler; all three are implementations.
-        src = ('if (target.platform == "linux") {\n    def name(): int { return 1; }\n}\n'
-               'if (target.platform == "macos") {\n    def name(): int { return 2; }\n}\n'
-               'if (target.platform == "windows") {\n    def name(): int { return 3; }\n}\n'
+        src = ('@@cfg(target_os = "linux")\ndef name(): int { return 1; }\n\n'
+               '@@cfg(target_os = "macos")\ndef name(): int { return 2; }\n\n'
+               '@@cfg(target_os = "windows")\ndef name(): int { return 3; }\n\n'
                'def main(): int {\n    return name();\n}\n')
         c4, U = refactor_session({'t.sn': src})
         impl = lambda line, col: sorted((r['range']['start']['line'], r['range']['start']['character']) for r in
                                         c4.request('textDocument/implementation', {'textDocument': {'uri': U('t.sn')},
                                                                                     'position': {'line': line, 'character': col}}))
-        assert impl(10, 11) == [(1, 8), (4, 8), (7, 8)], impl(10, 11)    # from the call
-        assert impl(4, 9) == [(1, 8), (4, 8), (7, 8)], impl(4, 9)        # from an excluded declaration
+        assert impl(10, 11) == [(1, 4), (4, 4), (7, 4)], impl(10, 11)    # from the call
+        assert impl(4, 5) == [(1, 4), (4, 4), (7, 4)], impl(4, 5)        # from an excluded declaration
         assert impl(9, 5) == [(9, 4)], impl(9, 5)                        # a single declaration is its own
         c4.request('shutdown', None); c4.notify('exit', None)
     check('implementation: per-target declarations from use, active and excluded declarations', implementation)
@@ -758,15 +797,16 @@ def main():
                                                       'context': {'diagnostics': [], 'only': ['refactor.extract.function']}}, timeout=120)
         assert acts == [], acts
         diags = c4.request('textDocument/diagnostic', {'textDocument': {'uri': U('imp.sn')}})['items']
-        hints = [(d['range']['start']['line'], d['range']['start']['character'], d['range']['end']['character'], d['severity'], d['tags'])
+        # The compiler's lint, once each, faded by the editor (Unnecessary).
+        hints = [(d['code'], d['range']['start']['line'], d['range']['start']['character'], d['range']['end']['character'], d['severity'], d['tags'])
                  for d in diags]
-        assert hints == [(0, 28, 33, 4, [1]), (1, 0, 23, 4, [1])], hints      # `print`, the whole std.text.number import
+        assert hints == [('SULTANC-UNUSED-IMPORT', 0, 28, 33, 2, [1]), ('SULTANC-UNUSED-IMPORT', 1, 0, 23, 2, [1])], hints      # `print`, the whole std.text.number import
         org = c4.request('textDocument/codeAction', {'textDocument': {'uri': U('imp.sn')}, 'range': RANGE(0, 0, 0, 0),
                                                      'context': {'diagnostics': [], 'only': ['source.organizeImports']}}, timeout=120)
         text = apply_edits(imp, org[0]['edit']['changes'][U('imp.sn')])
         assert text.startswith('from std.io import println;\n\ndef main()'), text
         c4.request('shutdown', None); c4.notify('exit', None)
-    check('extract function (Arabic statements, English expression); unused import hints and organize', extract_function_and_imports)
+    check('extract function (Arabic statements, English expression); unused import warnings and organize', extract_function_and_imports)
 
     def type_hints_and_delta():
         src = ('import std.io.println;\nimport std.text.number;\n\ndef main(): int {\n'
@@ -800,15 +840,15 @@ def main():
     check('completion auto-imports std names', auto_import)
 
     def cancel_running_analysis():
-        # A cold project analysis of compiler/ (462 files) takes about 4 s. The
+        # A cold project analysis of a compiler package takes seconds. The
         # reader thread cancels it mid-way: $/cancelRequest answers -32800, a
         # didChange of the same document answers -32801, both within about 1 s.
-        # compiler/ is a subfolder of the checkout's Supax package, so its
-        # imports resolve through the package graph: this needs supax.
+        # compiler/ is a subfolder of the checkout's Supax workspace, so its
+        # imports resolve through the members' package graphs: this needs supax.
         if not (os.environ.get('SUPAX') or shutil.which('supax')):
             print('skip cancellation of a running analysis: set SUPAX'); return
         root = os.path.join(home, 'compiler')
-        path = os.path.join(root, 'frontend', 'parser', 'precedence.sn')
+        path = os.path.join(root, 'sultanc_parse', 'src', 'parser', 'precedence.sn')
         text, u = open(path, encoding='utf-8').read(), 'file://' + path
         k = Client([server], cwd=home)
         k.request('initialize', {'processId': None, 'rootUri': 'file://' + root, 'capabilities': {},

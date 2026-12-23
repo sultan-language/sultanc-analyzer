@@ -4,12 +4,9 @@
 استورد sultanc_analyzer.analysis.library_index;
 استورد std.text.compare;
 استورد std.text.number;
-استورد compiler.frontend.semantic_pipeline;
-استورد compiler.diagnostics.record;
-استورد compiler.diagnostics.schema;
-استورد compiler.diagnostics.identity;
-استورد compiler.diagnostics.engine;
-استورد compiler.diagnostics.registry;
+استورد sultanc_interface.analysis.semantic_pipeline;
+استورد sultanc_errors.record;
+استورد sultanc_errors.engine;
 
 // ذاكرة LSP تخزن ناتج الواجهة المقننة فقط. لا تنشئ حقائق دلالية جديدة؛
 // المفتاح هو مراجعة Workspace وهوية المستند، وتبطل تلقائيا عند أي تغيير مصدر.

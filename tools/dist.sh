@@ -14,9 +14,9 @@
 # usage:
 #   tools/dist.sh [--checkout /path/to/sultanc] [TARGET...]
 #
-# The checkout is the compiler revision Supax.toml pins (fetched into
-# build/deps/sultanc), or the one given with --checkout; the compiler that
-# builds the bundles is found as tools/compiler-source.sh describes.
+# The checkout is the compiler sources tools/compiler-source.sh names (fetched
+# into build/deps/sultanc), or the one given with --checkout; the compiler that
+# builds the bundles and Supax are found as that script describes.
 #
 # TARGET is a compiler target (`sultanc targets`); the default is every target
 # the VS Code extension is packaged for. The compiler cross-builds and links
@@ -41,7 +41,8 @@ compiler=$(compiler_executable "$compiler_root")
 version=$(sed -n 's/^version = "\(.*\)"$/\1/p' "$here/Supax.toml" | head -n 1)
 [ -n "$version" ] || { echo "no version in Supax.toml" >&2; exit 1; }
 targets=${*:-"x86_64-linux aarch64-linux-gnu x86_64-darwin arm64-darwin x86_64-windows-msvc aarch64-windows-msvc"}
-src=$(stage_sources "$compiler_root")
+graph=$(package_graph "$compiler_root")
+export SULTANC_STD="$compiler_root/library"
 
 dist="$here/dist"
 mkdir -p "$dist"
@@ -55,8 +56,8 @@ for target in $targets; do
     rm -rf "$out" "$out.tar.gz"
     mkdir -p "$out/bin" "$out/lib/sultanc"
     echo "== $target"
-    (cd "$src" && "$compiler" check --target "$target" sultanc_analyzer/main.sn)
-    (cd "$src" && "$compiler" --target "$target" sultanc_analyzer/main.sn -o "$out/bin/sultanc-analyzer$exe")
+    (cd "$here" && "$compiler" check --target "$target" --package-graph="$graph" src/main.sn)
+    (cd "$here" && "$compiler" --target "$target" --package-graph="$graph" src/main.sn -o "$out/bin/sultanc-analyzer$exe")
     variable=SULTANC_COMPILER_$(printf '%s' "$target" | tr -- '-' '_')
     bundled_compiler=$(eval "printf '%s' \"\${$variable:-}\"")
     if [ -n "$bundled_compiler" ]; then

@@ -1,7 +1,7 @@
-استورد compiler.frontend.identifier_identity;
+استورد sultanc_span.names.identifier_identity;
 
 // Workspace-symbol query matching. Both sides are reduced to the compiler's
-// identifier identity (compiler/frontend/identifier_identity.sn: Alef forms
+// identifier identity (compiler/sultanc_span/src/names/identifier_identity.sn: Alef forms
 // are one letter, Kashida is ignored), so `اداة` finds `أداة` and `عـرف_x`
 // finds `عرف_x` exactly as name resolution would. ASCII letters fold case.
 // A query matches when its characters appear in order (fuzzy subsequence, as

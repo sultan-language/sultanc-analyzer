@@ -3,19 +3,15 @@
 استورد sultanc_analyzer.protocol.diagnostics;
 استورد sultanc_analyzer.workspace.documents;
 استورد sultanc_analyzer.analysis.refactors;
-استورد std.json.value;
-استورد std.collections.text_index_map;
+استورد json.value;
+استورد fnv.text_index_map;
 استورد std.text.compare;
 استورد std.text.number;
 استورد std.text.transform;
 استورد std.text.search;
-استورد compiler.diagnostics.record;
-استورد compiler.diagnostics.schema;
-استورد compiler.diagnostics.identity;
-استورد compiler.diagnostics.engine;
-استورد compiler.diagnostics.localization;
-استورد compiler.diagnostics.message;
-استورد compiler.diagnostics.suggestions;
+استورد sultanc_errors.record;
+استورد sultanc_error_codes.schema;
+استورد sultanc_errors.suggestions;
 استورد std.encoding.positions;
 
 // Code Action هنا مجرد تكييف لإصلاحات Diagnostics المقننة؛ لا يستنتج LSP إصلاحات جديدة.
@@ -249,7 +245,7 @@
     أرجع الفهرس;
 }
 
-// One compiler suggestion (compiler/diagnostics/suggestions.sn) as a quick
+// One compiler suggestion (compiler/sultanc_errors/src/suggestions.sn) as a quick
 // fix: its words, its edits with the compiler's UTF-16 positions, preferred
 // when machine-applicable. The edits apply together, so a suggestion with an
 // edit outside this document or without positions is not offered.

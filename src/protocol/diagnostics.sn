@@ -2,25 +2,22 @@
 استورد sultanc_analyzer.protocol.text_document;
 استورد sultanc_analyzer.workspace.documents;
 استورد sultanc_analyzer.workspace.positions;
-استورد std.json.value;
-استورد std.collections.text_index_map;
+استورد json.value;
+استورد fnv.text_index_map;
 استورد std.text.number;
 استورد std.text.compare;
 استورد std.fs.path;
 استورد std.text.transform;
-استورد compiler.source.source_file;
-استورد compiler.diagnostics.record;
-استورد compiler.diagnostics.schema;
-استورد compiler.diagnostics.identity;
-استورد compiler.diagnostics.engine;
-استورد compiler.diagnostics.registry;
-استورد compiler.diagnostics.localization;
-استورد compiler.diagnostics.message;
-استورد compiler.diagnostics.suggestions;
+استورد sultanc_errors.record;
+استورد sultanc_error_codes.schema;
+استورد sultanc_error_codes.identity;
+استورد sultanc_error_codes.registry;
+استورد sultanc_errors.localization;
+استورد sultanc_errors.message;
+استورد sultanc_errors.suggestions;
 استورد std.encoding.positions;
-استورد compiler.diagnostics.reason;
-استورد compiler.ispeak.ispeak;
-استورد compiler.ispeak.keys.surface;
+استورد sultanc_error_codes.reason;
+استورد sultanc_error_messages.ispeak;
 
 // تمثيل LSP فقط. إحداثيات المصدر تأتي من Frontend، وتحويل UTF-16 يأتي من std.
 بنية نطاق_تشخيص_لغة {
@@ -304,7 +301,12 @@
     | دور_نطاق_تشخيص.استدعاء_وقت_الترجمة -> { أرجع «comptime-call-site»; }
     | دور_نطاق_تشخيص.تصريح_غير_قابل_للتغيير -> { أرجع «immutable-declaration»; }
     | دور_نطاق_تشخيص.مضمن_من -> { أرجع «included-from»; }
-    | دور_نطاق_تشخيص.تصريح_سابق -> { أرجع «previous-declaration»; };
+    | دور_نطاق_تشخيص.تصريح_سابق -> { أرجع «previous-declaration»; }
+    | دور_نطاق_تشخيص.كتابة_مستعار -> { أرجع «borrowed-write»; }
+    | دور_نطاق_تشخيص.نقل_مستعار -> { أرجع «borrowed-move»; }
+    | دور_نطاق_تشخيص.استعارة_ثانية -> { أرجع «second-borrow»; }
+    | دور_نطاق_تشخيص.تغيير_مستعار -> { أرجع «borrowed-change»; }
+    | دور_نطاق_تشخيص.استخدام_لاحق_للاستعارة -> { أرجع «borrow-later-use»; };
 }
 
 عرف قيمة_حجة_تشخيص_إلى_جسون_لغة(
@@ -563,6 +565,16 @@
     };
 }
 
+// Whether a code reports code the program can lose: the editor fades it (LSP
+// DiagnosticTag.Unnecessary). The lints are those rust-analyzer tags so
+// (crates/rust-analyzer/src/diagnostics/flycheck_to_proto.rs:350-355,
+// rust-lang/rust df72f21ebbce) that this compiler has.
+عرف كود_شفرة_زائدة_لغة(الكود: &نص): منطقي {
+    أرجع نصان_متساويان(الكود, &«SULTANC-DEAD-CODE»)
+        || نصان_متساويان(الكود, &«SULTANC-UNUSED-IMPORT»)
+        || نصان_متساويان(الكود, &«SULTANC-UNUSED-VARIABLE»);
+}
+
 عام عرف أضف_تشخيص_لغة(
     الكائنات: &متغير متجه كائن_جسون,
     المصفوفات: &متغير متجه مصفوفة_جسون,
@@ -661,6 +673,12 @@
         القيمة: قيمة_البيانات
     };
     ألحق(مداخل, مدخل_البيانات);
+    إذا (كود_شفرة_زائدة_لغة(&التعريف.الكود)) {
+        ليكن فهرس_الوسوم: طبيعي = الطول(*المصفوفات) مثل طبيعي;
+        ليكن الوسوم: مصفوفة_جسون = { القيم: [قيمة_جسون.رقم(«1»)] };
+        ألحق(*المصفوفات, الوسوم);
+        ألحق(مداخل, { المفتاح: «tags», القيمة: قيمة_جسون.مصفوفة(فهرس_الوسوم) });
+    };
 
     ليكن المرتبطة: متغير متجه قيمة_جسون = [];
     ليكن ف: متغير طبيعي = 0;
@@ -951,8 +969,7 @@
     المعرف: معرف_طلب_جسون_اربيسي,
     المستند: &مستند_لغة_مفتوح,
     مراجعة_المساحة: طبيعي,
-    المجموعة: &مجموعة_تشخيصات,
-    الاستيرادات_الزائدة: &متجه نطاق_تغيير_لغة
+    المجموعة: &مجموعة_تشخيصات
 ): وثيقة_جسون {
     ليكن د: مستند_لغة_مفتوح = *المستند;
     ليكن الكائنات: متغير متجه كائن_جسون = [];
@@ -960,34 +977,6 @@
     ليكن فهرس_عناصر_التشخيصات: طبيعي = أضف_عناصر_تشخيصات_لغة(
         &متغير الكائنات, &متغير المصفوفات, &د, المجموعة, صواب
     );
-    // Unused imports from the compiler's import facts: Hint severity with the
-    // Unnecessary tag (editors fade them). The compiler has no diagnostic code
-    // for them, so none is invented.
-    ليكن رسالة_زائد: متغير نص = «unused import»;
-    إذا (مستند_لغة_بالعربية(المستند)) { رسالة_زائد := «استيراد غير مستخدم»; };
-    ليكن ز: متغير طبيعي = 0;
-    طالما (ز < (الطول(*الاستيرادات_الزائدة) مثل طبيعي)) {
-        ليكن المدى: نطاق_تغيير_لغة = (*الاستيرادات_الزائدة)[ز];
-        ليكن نطاق_التلميح: نطاق_تشخيص_لغة = { البداية: المدى.البداية, النهاية: المدى.النهاية };
-        ليكن فهرس_النطاق: طبيعي = أضف_نطاق_تشخيص_لغة(&متغير الكائنات, نطاق_التلميح);
-        ليكن فهرس_الوسوم: طبيعي = الطول(المصفوفات) مثل طبيعي;
-        ليكن وسم: متجه قيمة_جسون = [قيمة_جسون.رقم(«1»)];
-        ليكن مصفوفة_الوسوم: مصفوفة_جسون = { القيم: وسم };
-        ألحق(المصفوفات, مصفوفة_الوسوم);
-        ليكن مداخل_التلميح: متجه مدخل_كائن_جسون = [
-            { المفتاح: «range», القيمة: قيمة_جسون.كائن(فهرس_النطاق) },
-            { المفتاح: «severity», القيمة: قيمة_جسون.رقم(«4») },
-            { المفتاح: «source», القيمة: قيمة_جسون.سلسلة(«SultanC») },
-            { المفتاح: «message», القيمة: قيمة_جسون.سلسلة(استنسخ(&رسالة_زائد)) },
-            { المفتاح: «tags», القيمة: قيمة_جسون.مصفوفة(فهرس_الوسوم) }
-        ];
-        ليكن فهرس_التلميح: طبيعي = الطول(الكائنات) مثل طبيعي;
-        ليكن التلميح: كائن_جسون = { المداخل: مداخل_التلميح, الفهرس: أنشئ_خريطة_نص_فهرس() };
-        ألحق(الكائنات, التلميح);
-        ألحق(المصفوفات[فهرس_عناصر_التشخيصات].القيم, قيمة_جسون.كائن(فهرس_التلميح));
-        ز := ز + 1;
-    }
-
     ليكن فهرس_النتيجة: طبيعي = الطول(الكائنات) مثل طبيعي;
     ليكن قيمة_نوع_نتيجة_التشخيص_الكاملة: قيمة_جسون = قيمة_جسون.سلسلة(«full»);
     ليكن مدخل_نوع_نتيجة_التشخيص_الكاملة: مدخل_كائن_جسون = {

@@ -1,5 +1,5 @@
 استورد sultanc_analyzer.protocol.initialize;
-استورد std.uri.uri;
+استورد uri.uri;
 استورد std.fs.path;
 استورد std.text.compare;
 استورد sultanc_analyzer.workspace.package_graph;
@@ -10,9 +10,10 @@
     العنوان: نص,
     الاسم: نص,
     مسار_الملف: اختياري نص,
-    // The folder's Supax package graph (workspace/package_graph.sn), when it
-    // holds Supax.toml and `supax metadata` succeeded.
-    المخطط: اختياري مخطط_حزم_لغة
+    // The folder's Supax package graphs (workspace/package_graph.sn): one for
+    // a package, one or more for a workspace, none without Supax.toml or when
+    // supax failed.
+    المخططات: متجه مخطط_حزم_لغة
 }
 
 عام بنية جذور_مساحة_عمل_لغة {
@@ -44,7 +45,7 @@
         العنوان: استنسخ(&العنوان),
         الاسم: استنسخ(&الاسم),
         مسار_الملف: المسار,
-        المخطط: اختياري.لا_شيء()
+        المخططات: []
     };
     أرجع الناتج;
 }
@@ -129,22 +130,22 @@
     }
 }
 
-// Runs `supax metadata` for every folder holding Supax.toml and keeps the
-// graph; returns the failure messages (one per folder) for the client.
+// Runs supax for every folder holding Supax.toml and keeps its
+// graphs; returns the failure messages (one per folder) for the client.
 عام عرف حدث_مخططات_الحزم_لغة(الجذور: &متغير جذور_مساحة_عمل_لغة): متجه نص {
     ليكن الإخفاقات: متغير متجه نص = [];
     ليكن ف: متغير طبيعي = 0;
     طالما (ف < (الطول((*الجذور).المجلدات) مثل طبيعي)) {
-        ليكن الجديد: متغير اختياري مخطط_حزم_لغة = اختياري.لا_شيء();
+        ليكن الجديد: متغير متجه مخطط_حزم_لغة = [];
         طابق استنسخ(&(*الجذور).المجلدات[ف].مسار_الملف) مع
         | اختياري.لا_شيء -> { }
         | اختياري.موجود(المسار) -> {
-            طابق مخطط_حزم_لمجلد_لغة(&المسار) مع
+            طابق مخططات_حزم_لمجلد_لغة(&المسار) مع
             | نتيجة_مخطط_حزم_لغة.بلا_بيان -> { }
-            | نتيجة_مخطط_حزم_لغة.جاهز(المخطط) -> { الجديد := اختياري.موجود(المخطط); }
+            | نتيجة_مخطط_حزم_لغة.جاهز(المخططات) -> { الجديد := المخططات; }
             | نتيجة_مخطط_حزم_لغة.فشل(الرسالة) -> { ألحق(الإخفاقات, الرسالة); };
         };
-        (*الجذور).المجلدات[ف].المخطط := الجديد;
+        (*الجذور).المجلدات[ف].المخططات := الجديد;
         ف := ف + 1;
     }
     أرجع الإخفاقات;

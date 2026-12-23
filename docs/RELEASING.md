@@ -17,7 +17,7 @@ The SultanC compiler builds and links every target itself (`sultanc targets` lis
 
 ## 1. Prepare
 
-1. Choose the compiler sources the release is built against: `branch = "main"` in `Supax.toml`, or a `tag` of the compiler release it goes with. Have a compiler that builds those sources (`$SULTANC`, `~/.supax/bin/sultanc` or `PATH`).
+1. Choose the compiler sources the release is built against: `compiler_ref` in `tools/compiler-source.sh`, `main` or the tag of the compiler release it goes with. Have a compiler that builds those sources (`$SULTANC`, `~/.supax/bin/sultanc` or `PATH`) and Supax (`$SUPAX`, `~/.supax/bin/supax` or `PATH`).
 2. Set the version in `Supax.toml` and in `serverInfo` (`src/protocol/encode.sn`).
 3. Add the version to `CHANGELOG.md`.
 4. Build and test on the host:

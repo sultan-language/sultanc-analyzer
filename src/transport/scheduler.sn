@@ -1,6 +1,6 @@
 استورد std.os.poll;
-استورد std.json.parse;
-استورد std.json.value;
+استورد json.parse;
+استورد json.value;
 استورد std.text.compare;
 استورد sultanc_analyzer.protocol.model;
 استورد sultanc_analyzer.protocol.decode;
@@ -11,7 +11,7 @@
 استورد std.sync.atomic;
 استورد std.sync.mutex;
 استورد std.sync.channel;
-استورد compiler.frontend.cancellation;
+استورد sultanc_span.cancellation;
 استورد sultanc_analyzer.workspace.flycheck;
 
 // Request scheduling for a single-threaded server.

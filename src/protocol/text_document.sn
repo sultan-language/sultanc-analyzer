@@ -1,4 +1,4 @@
-استورد std.json.value;
+استورد json.value;
 استورد std.text.number;
 
 @@اشتق(نسخ، استنساخ)

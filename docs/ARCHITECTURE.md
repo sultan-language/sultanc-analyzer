@@ -2,7 +2,7 @@
 
 ## Principle
 
-One frontend and one semantic engine: the compiler's. The server links `compiler.frontend.*` and asks it every semantic question through the compiler's tooling API (`compiler/frontend/tooling_queries.sn`, `tooling_facts.sn`, `tooling_completion.sn`). It keeps no symbol table, Type information or diagnostics of its own. The server's own work is the protocol: positions, ranges, JSON, scheduling, caching and talking to the editor.
+One frontend and one semantic engine: the compiler's. The server links the compiler's packages (`sultanc_ide`, `sultanc_interface`, `sultanc_middle` and the others in `Supax.toml`) and asks it every semantic question through the compiler's tooling API (`compiler/sultanc_ide/src/tooling_queries.sn` and `tooling_completion.sn`, `compiler/sultanc_middle/src/tooling_facts.sn`). It keeps no symbol table, Type information or diagnostics of its own. The server's own work is the protocol: positions, ranges, JSON, scheduling, caching and talking to the editor.
 
 Text-structure features (folding, selection ranges) and the mapping of last-good results across an edit are the only answers computed from text, because they must work on files that do not parse.
 
@@ -31,7 +31,7 @@ Text-structure features (folding, selection ranges) and the mapping of last-good
 
 ### Sessions
 
-Analyses go through the compiler's incremental sessions (`compiler/frontend/incremental_analysis.sn`, `ابن_واجهة_في_جلسة`):
+Analyses go through the compiler's incremental sessions (`compiler/sultanc_ide/src/incremental_analysis.sn`, `ابن_واجهة_في_جلسة`):
 
 - a **project session** for project-wide requests (references, rename, workspace symbols, reference CodeLens);
 - a **document session** for per-document requests (diagnostics, hover, completion, CodeLens, inlay hints).

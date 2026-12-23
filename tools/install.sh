@@ -8,7 +8,7 @@
 #
 # usage:
 #   tools/install.sh                  build against the compiler sources named
-#                                     in Supax.toml, then install
+#                                     in tools/compiler-source.sh, then install
 #   tools/install.sh /path/to/sultanc build against that checkout (the one the
 #                                     installed compiler was built from)
 #

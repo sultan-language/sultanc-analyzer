@@ -4,7 +4,7 @@
 
 Editors start `sultanc-analyzer` with no arguments; it speaks LSP over stdin and stdout. Standard output carries only LSP frames; logs go to standard error.
 
-The server finds the standard library (`library/core`, `library/alloc`, `library/std`) as the compiler does (`compiler/driver/std_location.sn`):
+The server finds the standard library (`library/core`, `library/alloc`, `library/std`) as the compiler does (`compiler/sultanc_interface/src/packages/std_location.sn`):
 
 1. `$SULTANC_STD`, the library directory;
 2. `./library` in the working directory;
@@ -46,7 +46,7 @@ The check on save runs the first of:
 
 ## Projects
 
-- **Supax package** — a workspace folder that holds `Supax.toml`, or lies inside a folder that does. The package graph comes from `supax metadata`, run where `Supax.toml` is. Each file is analysed with that graph, rooted at the package whose `source_root` holds it. The graph is read again at start, when folders change, and when `Supax.toml` or `Supax.lock` changes. When Supax is missing or fails, a warning names the problem.
+- **Supax package** — a workspace folder that holds `Supax.toml`, or lies inside a folder that does. The package graph comes from `supax metadata`, run where `Supax.toml` is. A `Supax.toml` with `[workspace]` gives every member's graph: `supax fetch` updates `Supax.lock`, which names the members, and `supax metadata -p <member>` runs for each member no earlier graph holds. Each file is analysed with that graph, rooted at the package whose `source_root` holds it. The graphs are read again at start, when folders change, and when `Supax.toml` or `Supax.lock` changes. When Supax is missing or fails, a warning names the problem.
 - **Folder** — any other folder: a standalone compilation of its `.sn` files.
 
 Files are listed under each root, except the standard library directory, hidden folders, `build`, `node_modules` and symbolic links.

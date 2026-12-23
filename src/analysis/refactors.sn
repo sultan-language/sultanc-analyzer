@@ -7,21 +7,16 @@
 استورد sultanc_analyzer.workspace.positions;
 استورد sultanc_analyzer.workspace.changes;
 استورد sultanc_analyzer.protocol.text_document;
-استورد compiler.frontend.semantic_pipeline;
-استورد compiler.frontend.types.type_identity;
-استورد compiler.frontend.tooling_queries;
-استورد compiler.frontend.names.reference_queries;
-استورد compiler.frontend.names.import_queries;
-استورد compiler.frontend.names.extract_queries;
-استورد compiler.frontend.ast.unit;
-استورد compiler.frontend.ast.declarations;
-استورد compiler.frontend.names.identifiers;
-استورد compiler.source.span;
-استورد compiler.diagnostics.record;
-استورد compiler.diagnostics.schema;
-استورد compiler.diagnostics.identity;
-استورد compiler.diagnostics.engine;
-استورد compiler.diagnostics.registry;
+استورد sultanc_interface.analysis.semantic_pipeline;
+استورد sultanc_middle.types.type_identity;
+استورد sultanc_ide.tooling_queries;
+استورد sultanc_ide.names.reference_queries;
+استورد sultanc_middle.names.import_queries;
+استورد sultanc_ast.unit;
+استورد sultanc_span.names.identifiers;
+استورد sultanc_span.span;
+استورد sultanc_errors.record;
+استورد sultanc_error_codes.registry;
 استورد std.collections.sort;
 استورد std.text.compare;
 استورد std.text.search;
@@ -29,8 +24,7 @@
 استورد std.text.transform;
 استورد std.text.number;
 استورد std.text.from_bytes;
-استورد std.fs.read_file;
-استورد compiler.diagnostics.suggestions;
+استورد sultanc_errors.suggestions;
 
 // Editor refactorings built on the compiler's own analysis. Every edit that
 // can change meaning (removing an import, extracting or inlining a variable)
@@ -291,8 +285,9 @@
                         ليكن السطر: نص = صل_لغة(&أجزاء_السطر);
                         ليكن موجود_مسبقا: منطقي = يحتوي_نصا(&(*المستند).النص, &السطر);
                         إذا (!موجود_مسبقا) {
-                            ليكن أجزاء_الإدراج: متجه نص = [استنسخ(&السطر), «
-»];
+                            ليكن أجزاء_الإدراج: متجه نص = [
+                                استنسخ(&كلمة), استنسخ(&الوحدات[و]), نهاية_استيراد_مدرج_لغة(سطر_الإدراج)
+                            ];
                             ليكن موضع_الإدراج: موضع_تغيير_لغة = { السطر: سطر_الإدراج, المحرف: 0 };
                             ليكن نطاق_الإدراج: نطاق_تغيير_لغة = { البداية: موضع_الإدراج, النهاية: موضع_الإدراج };
                             ليكن التعديل: تعديل_نصي_لغة = { النطاق: نطاق_الإدراج, النص: صل_لغة(&أجزاء_الإدراج) };

@@ -17,7 +17,7 @@ The suite prints one line per check and a total:
 ```
 ok   hover: signature, doc comment, English types, link
 ...
-40/40 passed
+44/44 passed
 ```
 
 It exits with a non-zero status when a check fails, so it can run in CI.
@@ -30,7 +30,7 @@ The checks cover every method in [FEATURES.md](FEATURES.md), plus:
 
 - cancellation and stale requests (`-32800`, `-32801`, `-32802`);
 - a project of more than 300 files, closed-file references;
-- Supax packages (with `SUPAX`);
+- Supax packages and workspaces (with `SUPAX`);
 - the check on save, including Arabic reports, open/close and settings.
 
 ## Writing a check

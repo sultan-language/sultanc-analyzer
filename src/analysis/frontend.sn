@@ -1,22 +1,19 @@
 استورد sultanc_analyzer.workspace.documents;
 استورد std.time.time;
-استورد compiler.frontend.incremental_analysis;
+استورد sultanc_ide.incremental_analysis;
 استورد std.sync.mutex;
-استورد compiler.frontend.tooling_completion;
+استورد sultanc_ide.tooling_completion;
 استورد sultanc_analyzer.workspace.package_graph;
-استورد compiler.driver.source_inputs;
-استورد compiler.frontend.semantic_pipeline;
-استورد compiler.frontend.module_loading.logical_environment;
-استورد compiler.frontend.module_loading.library_root_identity;
-استورد compiler.frontend.module_loading.source_provider;
-استورد compiler.diagnostics.record;
-استورد compiler.diagnostics.schema;
-استورد compiler.diagnostics.identity;
-استورد compiler.diagnostics.engine;
-استورد compiler.diagnostics.registry;
-استورد compiler.backend.target.target_model;
-استورد compiler.backend.target.target_registry;
-استورد compiler.frontend.cancellation;
+استورد sultanc_interface.sources.source_inputs;
+استورد sultanc_interface.analysis.semantic_pipeline;
+استورد sultanc_metadata.locator.logical_environment;
+استورد sultanc_metadata.locator.library_root_identity;
+استورد sultanc_errors.record;
+استورد sultanc_errors.engine;
+استورد sultanc_error_codes.registry;
+استورد sultanc_target.spec.target_model;
+استورد sultanc_target.spec.target_registry;
+استورد sultanc_span.cancellation;
 استورد std.fs.directory;
 استورد std.sync.arc;
 استورد std.env.system;
@@ -26,7 +23,7 @@
 استورد std.text.transform;
 استورد std.text.from_bytes;
 استورد std.env.environment;
-استورد compiler.driver.std_location;
+استورد sultanc_interface.packages.std_location;
 استورد std.text.search;
 استورد std.text.compare;
 
@@ -245,7 +242,7 @@
 }
 
 // The library directory (the one holding std/), absolute and normalized, as
-// the compiler locates it (compiler/driver/std_location.sn
+// the compiler locates it (compiler/sultanc_interface/src/packages/std_location.sn
 // حدد_دليل_المكتبة_القياسية: $SULTANC_STD, ./library, or next to the running
 // binary).
 عام عرف دليل_المكتبة_القياسية_لغة(): نص {
@@ -641,7 +638,7 @@
     أرجع الناتج;
 }
 
-// Completion at the cursor (compiler/frontend/tooling_completion.sn). The
+// Completion at the cursor (compiler/sultanc_ide/src/tooling_completion.sn). The
 // compiler patches the text (the unfinished statement removed, brackets
 // closed). Import and module paths are answered from the module environment;
 // names and members from an analysis of the patched text as the document's

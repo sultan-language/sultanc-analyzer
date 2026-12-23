@@ -5,9 +5,9 @@
 استورد sultanc_analyzer.protocol.encode;
 استورد sultanc_analyzer.protocol.text_document;
 استورد sultanc_analyzer.analysis.semantic_queries;
-استورد std.json.value;
-استورد compiler.frontend.names.symbols;
-استورد std.collections.text_index_map;
+استورد json.value;
+استورد sultanc_middle.names.symbols;
+استورد fnv.text_index_map;
 استورد std.text.compare;
 استورد std.text.number;
 

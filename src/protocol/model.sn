@@ -1,8 +1,8 @@
-استورد std.json.value;
+استورد json.value;
 
 // نماذج JSON-RPC/LSP فقط. لا تملك هذه الوحدة JSON أو النص أو URI أو الترميز.
 
-// A message's optional params, copied (std.json's value copy).
+// A message's optional params, copied (json's value copy).
 عام عرف انسخ_جسون_اختياري_لغة(القيمة: &اختياري قيمة_جسون): اختياري قيمة_جسون {
     طابق *القيمة مع
     | اختياري.موجود(الموجودة) -> { أرجع اختياري.موجود(انسخ_قيمة_جسون(&الموجودة)); }
