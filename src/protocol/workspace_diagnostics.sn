@@ -5,9 +5,9 @@
 استورد json.value;
 استورد fnv.text_index_map;
 استورد std.fs.read_file;
-استورد std.text.number;
-استورد std.text.compare;
-استورد std.text.transform;
+استورد std.string.number;
+استورد std.str.traits;
+استورد std.slice.join;
 استورد sultanc_errors.record;
 
 // LSP workspace/diagnostic adapter. تحليل المشروع واكتشاف مصادره يبقيان عند

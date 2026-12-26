@@ -17,6 +17,7 @@ path = "src"
 [dependencies]
 fnv = "0.1.2"
 json = "0.1.2"
+poll = "0.1.2"
 sultanc_ast = { path = "build/deps/compiler/sultanc_ast" }
 sultanc_error_codes = { path = "build/deps/compiler/sultanc_error_codes" }
 sultanc_error_messages = { path = "build/deps/compiler/sultanc_error_messages" }

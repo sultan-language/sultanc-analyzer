@@ -1,4 +1,4 @@
-استورد std.sync.arc;
+استورد std.sync;
 استورد sultanc_analyzer.analysis.frontend;
 استورد sultanc_test_harness.discovery;
 استورد sultanc_ide.tooling_completion;
@@ -15,15 +15,16 @@
 استورد sultanc_span.source_map.source_file;
 استورد sultanc_span.span;
 استورد sultanc_middle.types.type_semantic_shape_queries;
-استورد std.encoding.positions;
+استورد std.str.positions;
 استورد uri.uri;
-استورد std.text.substring;
-استورد std.text.transform;
-استورد std.text.from_bytes;
-استورد std.text.number;
-استورد std.text.search;
-استورد std.text.compare;
-استورد std.fs.path;
+استورد std.str.substring;
+استورد std.str.transform;
+استورد std.slice.join;
+استورد std.string.from_bytes;
+استورد std.string.number;
+استورد std.str;
+استورد std.str.traits;
+استورد std.path;
 استورد std.env.environment;
 استورد sultanc_analyzer.analysis.keywords;
 استورد sultanc_analyzer.analysis.library_index;
@@ -39,9 +40,6 @@
 استورد sultanc_ide.tooling_queries;
 استورد sultanc_ide.navigation;
 استورد sultanc_ide.names.reference_queries;
-استورد sultanc_ide.names.tooling_queries;
-استورد sultanc_middle.names.import_queries;
-استورد sultanc_middle.tooling_facts;
 
 @@اشتق(استنساخ)
 عام بنية موقع_دلالي_لغة {
@@ -1820,7 +1818,7 @@
     ليكن الناتج: متغير متجه رمز_معلن_لغة = [];
     ليكن العليا: متجه رمز_أعلى_دلالي = رموز_عليا_واجهة(الواجهة);
     // The workspace's own symbols, as rust-analyzer's default workspace
-    // scope: declarations of the standard library (library/std, alloc, core)
+    // scope: declarations of the standard library (library/)
     // are left out.
     ليكن القياسية: نص = دليل_المكتبة_القياسية_لغة();
     ليكن ف: متغير طبيعي = 0;

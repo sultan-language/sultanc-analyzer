@@ -18,7 +18,7 @@
 استورد sultanc_analyzer.analysis.symbol_match;
 استورد sultanc_analyzer.transport.stdio;
 استورد sultanc_analyzer.transport.scheduler;
-استورد std.sync.arc;
+استورد std.sync;
 استورد sultanc_interface.analysis.semantic_pipeline;
 استورد std.sync.atomic;
 استورد sultanc_analyzer.workspace.documents;
@@ -26,23 +26,23 @@
 استورد sultanc_analyzer.workspace.folders;
 استورد sultanc_analyzer.workspace.package_graph;
 استورد sultanc_analyzer.workspace.flycheck;
-استورد std.encoding.positions;
+استورد std.str.positions;
 استورد sultanc_analyzer.protocol.code_lens;
-استورد std.text.from_bytes;
-استورد std.fs.path;
+استورد std.string.from_bytes;
+استورد std.path;
 استورد sultanc_ide.tooling_completion;
 استورد sultanc_ide.names.tooling_queries;
 استورد sultanc_errors.record;
 استورد sultanc_errors.engine;
 استورد json.parse;
 استورد json.value;
-استورد std.text.compare;
-استورد std.text.search;
+استورد std.str.traits;
+استورد std.str;
 استورد uri.uri;
 استورد sultanc_analyzer.workspace.positions;
-استورد std.text.number;
-استورد std.text.transform;
-استورد std.text.substring;
+استورد std.string.number;
+استورد std.slice.join;
+استورد std.str.substring;
 
 عرف الطريقة_هي(الطريقة: &نص, المطلوب: نص): منطقي {
     ليكن القيمة: نص = المطلوب;

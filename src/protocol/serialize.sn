@@ -1,5 +1,5 @@
 استورد json.value;
-استورد std.text.from_bytes;
+استورد std.string.from_bytes;
 
 // LSP-owned JSON serialization of the shared document model. Strings are
 // escaped here (RFC 8259: quote, backslash and control characters), so the

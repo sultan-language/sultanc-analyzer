@@ -1,9 +1,9 @@
 استورد sultanc_analyzer.workspace.documents;
 استورد sultanc_analyzer.workspace.positions;
 استورد sultanc_analyzer.protocol.text_document;
-استورد std.text.substring;
-استورد std.text.transform;
-استورد std.encoding.positions;
+استورد std.str.substring;
+استورد std.slice.join;
+استورد std.str.positions;
 
 عرف استبدل_نطاق_مستند_لغة(
     المستند: &مستند_لغة_مفتوح,

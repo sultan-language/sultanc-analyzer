@@ -1,6 +1,6 @@
-استورد std.text.from_bytes;
-استورد std.text.transform;
-استورد std.collections.sort;
+استورد std.string.from_bytes;
+استورد std.slice.join;
+استورد std.slice.sort.unstable.heapsort;
 استورد sultanc_analyzer.protocol.model;
 استورد sultanc_analyzer.protocol.encode;
 استورد sultanc_analyzer.protocol.text_document;
@@ -8,7 +8,7 @@
 استورد json.value;
 استورد sultanc_middle.names.symbols;
 استورد fnv.text_index_map;
-استورد std.text.number;
+استورد std.string.number;
 
 عرف انسخ_نص_بروتوكول_دلالي(القيمة: &نص): نص {
     ليكن النسخة: نص = *القيمة;

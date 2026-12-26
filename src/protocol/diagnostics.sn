@@ -4,9 +4,9 @@
 استورد sultanc_analyzer.workspace.positions;
 استورد json.value;
 استورد fnv.text_index_map;
-استورد std.text.number;
-استورد std.text.compare;
-استورد std.text.transform;
+استورد std.string.number;
+استورد std.str.traits;
+استورد std.slice.join;
 استورد sultanc_errors.record;
 استورد sultanc_error_codes.schema;
 استورد sultanc_error_codes.identity;

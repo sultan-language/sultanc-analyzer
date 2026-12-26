@@ -4,7 +4,7 @@
 
 Editors start `sultanc-analyzer` with no arguments; it speaks LSP over stdin and stdout. Standard output carries only LSP frames; logs go to standard error.
 
-The server finds the standard library (`library/core`, `library/alloc`, `library/std`) as the compiler does (`compiler/sultanc_interface/src/packages/std_location.sn`):
+The server finds the standard library (`library/`, with the packages `core`, `alloc` and `std`) as the compiler does (`compiler/sultanc_interface/src/packages/std_location.sn`):
 
 1. `$SULTANC_STD`, the library directory;
 2. `./library` in the working directory;

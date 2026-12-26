@@ -35,7 +35,7 @@ As rust-analyzer runs `cargo check`, the server runs the compiler's check after 
 | Method | Notes |
 |---|---|
 | `textDocument/hover` | Declaration as written, its doc comment (the `//` block directly above), full record and enum bodies, types in the document's language, visibility, owner, link to the definition. Keywords show both spellings. With `bidiIsolates`, lines that start in Arabic are isolated right to left |
-| `textDocument/definition`, `declaration` | From the compiler's occurrences. On an import, the imported module's file (layered std included: `std.text.number` opens `library/alloc/text/number.sn`) |
+| `textDocument/definition`, `declaration` | From the compiler's occurrences. On an import, the imported module's file (layered std included: `std.string.number` opens `library/alloc/src/string/number.sn`) |
 | `textDocument/typeDefinition` | The declaration of the value's Type |
 | `textDocument/implementation` | A declaration written once per target (`@@cfg(target_os = "…")`): the declarations the configuration leaves out (`تصريحات_مستبعدة_بالتكوين_واجهة`) |
 | `textDocument/references` | The whole project, from `مراجع_رمز_واجهة`. When an importer's names could not be bound (`اكتمال_مصدر_واجهة`), the reply comes with a warning naming those files |

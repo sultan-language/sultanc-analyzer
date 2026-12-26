@@ -4,10 +4,10 @@
 استورد sultanc_analyzer.workspace.documents;
 استورد sultanc_analyzer.analysis.semantic_queries;
 استورد sultanc_middle.names.symbols;
-استورد std.text.number;
-استورد std.text.from_bytes;
-استورد std.text.transform;
-استورد std.text.compare;
+استورد std.string.number;
+استورد std.string.from_bytes;
+استورد std.slice.join;
+استورد std.str.traits;
 
 // textDocument/codeLens, as rust-analyzer shows them:
 // - "▶︎ Run" and "Debug" above the program entry (the compiler's

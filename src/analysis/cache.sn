@@ -1,9 +1,9 @@
 استورد sultanc_analyzer.analysis.frontend;
-استورد std.sync.arc;
+استورد std.sync;
 استورد sultanc_analyzer.workspace.documents;
 استورد sultanc_analyzer.analysis.library_index;
-استورد std.text.compare;
-استورد std.text.number;
+استورد std.str.traits;
+استورد std.string.number;
 استورد sultanc_interface.analysis.semantic_pipeline;
 استورد sultanc_errors.record;
 استورد sultanc_errors.engine;

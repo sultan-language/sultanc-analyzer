@@ -1,16 +1,17 @@
 استورد std.fs.directory;
-استورد std.fs.path;
+استورد std.path;
 استورد std.fs.read_file;
 استورد std.env.environment;
-استورد std.text.search;
-استورد std.text.compare;
-استورد std.text.substring;
-استورد std.text.transform;
+استورد std.str;
+استورد std.str.traits;
+استورد std.str.substring;
+استورد std.str.transform;
+استورد std.slice.join;
 
 // Public std declarations for auto-import completion: `عام عرف`, `عام نوع` and
 // their `عام مرادف` spellings (the English names), with the module path that
-// imports them (std.io.println). Built once from library/std under the working
-// directory (the SultanC checkout). Platform back-ends are internal.
+// imports them (std.io.stdio.println). Built once from the library's packages
+// under the working directory (the SultanC checkout). `sys` is internal.
 
 @@اشتق(استنساخ)
 عام بنية مدخل_فهرس_مكتبة_لغة {
@@ -94,14 +95,14 @@
     | نتيجة.فشل(_) -> { }
     | نتيجة.نجح(المدخلات) -> {
         ليكن لاحقة: نص = «.sn»;
-        ليكن منصة: نص = «platform»;
+        ليكن داخلي: نص = «sys»;
         ليكن ف: متغير طبيعي = 0;
         طالما (ف < (الطول(المدخلات) مثل طبيعي)) {
             ليكن الاسم: نص = استنسخ(&المدخلات[ف].الاسم);
             ليكن المسار: نص = صل_المسار(الدليل, &الاسم);
             طابق المدخلات[ف].النوع مع
             | نوع_مدخل_دليل.دليل -> {
-                إذا (!نصان_متساويان(&الاسم, &منصة)) {
+                إذا (!نصان_متساويان(&الاسم, &داخلي)) {
                     ليكن أجزاء: متجه نص = [استنسخ(الوحدة), «.», استنسخ(&الاسم)];
                     ليكن فارغ: نص = «»;
                     ليكن الفرعية: نص = صل_النصوص(&أجزاء, &فارغ);
@@ -113,10 +114,19 @@
                     طابق مقطع_نص(&الاسم, 0, (الطول(الاسم) مثل طبيعي) - 3) مع
                     | اختياري.لا_شيء -> { }
                     | اختياري.موجود(القيمة) -> {
-                        ليكن أجزاء: متجه نص = [استنسخ(الوحدة), «.», القيمة];
-                        ليكن فارغ: نص = «»;
-                        ليكن الوحدة_الكاملة: نص = صل_النصوص(&أجزاء, &فارغ);
-                        فهرس_ملف_مكتبة_لغة(&المسار, &الوحدة_الكاملة, الناتج);
+                        // A folder's own file (string/string.sn) is the folder's module.
+                        ليكن للمجلد: متغير منطقي = خطأ;
+                        طابق اسم_الملف(الدليل) مع
+                        | اختياري.موجود(المجلد) -> { للمجلد := نصان_متساويان(&القيمة, &المجلد); }
+                        | اختياري.لا_شيء -> { };
+                        إذا (للمجلد) {
+                            فهرس_ملف_مكتبة_لغة(&المسار, الوحدة, الناتج);
+                        } وإلا {
+                            ليكن أجزاء: متجه نص = [استنسخ(الوحدة), «.», القيمة];
+                            ليكن فارغ: نص = «»;
+                            ليكن الوحدة_الكاملة: نص = صل_النصوص(&أجزاء, &فارغ);
+                            فهرس_ملف_مكتبة_لغة(&المسار, &الوحدة_الكاملة, الناتج);
+                        };
                     };
                 };
             }
@@ -131,11 +141,10 @@
     طابق دليل_العمل() مع
     | نتيجة.فشل(_) -> { }
     | نتيجة.نجح(الجذر) -> {
-        // std is layered (library/core, library/alloc, library/std); every
-        // layer's modules are imported as `std.…` (std.text.number lives in
-        // library/alloc/text/number.sn). A checkout without layers has only
-        // library/std.
-        ليكن الطبقات: متجه نص = [«library/core», «library/alloc», «library/std»];
+        // The library is a workspace of packages; the modules of core, alloc
+        // and std are all imported as `std.…` (std.string.number lives in
+        // library/alloc/src/string/number.sn).
+        ليكن الطبقات: متجه نص = [«library/core/src», «library/alloc/src», «library/std/src»];
         ليكن الوحدة: نص = «std»;
         ليكن ط: متغير طبيعي = 0;
         طالما (ط < (الطول(الطبقات) مثل طبيعي)) {

@@ -1,4 +1,4 @@
-استورد std.sync.arc;
+استورد std.sync;
 استورد sultanc_analyzer.analysis.frontend;
 استورد sultanc_analyzer.analysis.semantic_queries;
 استورد sultanc_analyzer.analysis.library_index;
@@ -16,12 +16,13 @@
 استورد sultanc_span.span;
 استورد sultanc_errors.record;
 استورد sultanc_error_codes.registry;
-استورد std.collections.sort;
-استورد std.text.compare;
-استورد std.text.search;
-استورد std.text.substring;
-استورد std.text.transform;
-استورد std.text.number;
+استورد std.slice.sort.unstable.heapsort;
+استورد std.str.traits;
+استورد std.str;
+استورد std.str.substring;
+استورد std.str.transform;
+استورد std.slice.join;
+استورد std.string.number;
 استورد sultanc_errors.suggestions;
 
 // Editor refactorings built on the compiler's own analysis. Every edit that

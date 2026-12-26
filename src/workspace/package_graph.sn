@@ -1,16 +1,17 @@
 استورد std.process.command;
-استورد std.env.system;
+استورد std.sys.env;
 استورد std.env.variables;
-استورد std.fs.path;
+استورد std.path;
 استورد std.fs.canonical;
 استورد std.fs.directory;
 استورد std.fs.read_file;
 استورد toml.parser;
 استورد toml.writer;
-استورد std.text.compare;
-استورد std.text.from_bytes;
-استورد std.text.search;
-استورد std.text.transform;
+استورد std.str.traits;
+استورد std.string.from_bytes;
+استورد std.str;
+استورد std.str.transform;
+استورد std.slice.join;
 
 // Supax package graph of a workspace folder (Supax docs/compiler-integration.md,
 // "Current contract: the package graph"). A folder holding Supax.toml gets its

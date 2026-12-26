@@ -1,16 +1,16 @@
-استورد std.os.poll;
+استورد poll.poller;
 استورد json.parse;
 استورد json.value;
-استورد std.text.compare;
+استورد std.str.traits;
 استورد sultanc_analyzer.protocol.model;
 استورد sultanc_analyzer.protocol.decode;
 استورد sultanc_analyzer.protocol.text_document;
 استورد sultanc_analyzer.transport.stdio;
-استورد std.thread.thread;
-استورد std.sync.arc;
+استورد std.thread.functions;
+استورد std.sync;
 استورد std.sync.atomic;
-استورد std.sync.mutex;
-استورد std.sync.channel;
+استورد std.sync.nonpoison.mutex;
+استورد std.sync.mpmc.list;
 استورد sultanc_span.cancellation;
 استورد sultanc_analyzer.workspace.flycheck;
 

@@ -1,7 +1,7 @@
 استورد sultanc_analyzer.workspace.documents;
-استورد std.time.time;
+استورد std.time;
 استورد sultanc_ide.incremental_analysis;
-استورد std.sync.mutex;
+استورد std.sync.nonpoison.mutex;
 استورد sultanc_ide.tooling_completion;
 استورد sultanc_analyzer.workspace.package_graph;
 استورد sultanc_interface.sources.source_inputs;
@@ -13,18 +13,19 @@
 استورد sultanc_error_codes.registry;
 استورد sultanc_target.spec.target_model;
 استورد sultanc_target.spec.target_registry;
+استورد sultanc_span.source_map.library_directory;
 استورد sultanc_span.cancellation;
 استورد std.fs.directory;
-استورد std.sync.arc;
-استورد std.env.system;
-استورد std.text.number;
-استورد std.fs.path;
-استورد std.io.print;
-استورد std.text.transform;
+استورد std.sync;
+استورد std.sys.env;
+استورد std.num;
+استورد std.string.number;
+استورد std.path;
+استورد std.io.stdio.print;
+استورد std.slice.join;
 استورد std.env.environment;
-استورد sultanc_interface.packages.std_location;
-استورد std.text.search;
-استورد std.text.compare;
+استورد std.str;
+استورد std.str.traits;
 
 // حد LSP مع Frontend فقط: يمرر لقطات المستندات المفتوحة إلى مزود المصدر المقنن،
 // ثم يستهلك نتيجة خط الأنابيب الدلالي نفسه. لا توجد دلالة لغة مكررة هنا.
@@ -33,7 +34,7 @@
     المسار: نص,
     الإصدار: عدد,
     المراجعة: طبيعي,
-    // Shared (std.sync.arc): a cached snapshot and the requests reading it
+    // Shared (std.sync): a cached snapshot and the requests reading it
     // hold one analysed interface, never a copy of it.
     الواجهة: اختياري مشترك<نتيجة_واجهة_وحدة>,
     التشخيصات: مجموعة_تشخيصات
@@ -82,6 +83,7 @@
         روابط_الجذور: استنسخ(&(*البيئة).روابط_الجذور),
         جذور_المصادر: انسخ_معرفات_جذور_لغة(&(*البيئة).جذور_المصادر),
         الجذور_القياسية: انسخ_معرفات_جذور_لغة(&(*البيئة).الجذور_القياسية),
+        جذر_مكتبة_سي: استنسخ(&(*البيئة).جذر_مكتبة_سي),
         الطبقات_السفلى: استنسخ(&(*البيئة).الطبقات_السفلى),
         مسارات_جذور_المصادر: استنسخ(&(*البيئة).مسارات_جذور_المصادر),
         المسارات_العامة: استنسخ(&(*البيئة).المسارات_العامة),
@@ -122,7 +124,7 @@
 }
 
 // Analysis target: the registered host, exactly as `sultanc check` resolves it.
-// Target-conditional declarations (std.os.io and friends) exist only for a
+// Target-conditional declarations (std.io.stdio and friends) exist only for a
 // concrete target; a target-neutral build rejects every file importing std.io.
 عام عرف هدف_تحليل_لغة(): اختياري واصف_هدف {
     طابق حل_هدف_المضيف_المسجل() مع
@@ -241,7 +243,7 @@
 }
 
 // The library directory (the one holding std/), absolute and normalized, as
-// the compiler locates it (compiler/sultanc_interface/src/packages/std_location.sn
+// the compiler locates it (compiler/sultanc_span/src/source_map/library_directory.sn
 // حدد_دليل_المكتبة_القياسية: $SULTANC_STD, ./library, or next to the running
 // binary).
 عام عرف دليل_المكتبة_القياسية_لغة(): نص {

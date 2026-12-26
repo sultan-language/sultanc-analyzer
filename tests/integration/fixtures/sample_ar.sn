@@ -1,5 +1,5 @@
-استورد std.io.println;
-استورد std.text.number;
+استورد std.io.stdio.println;
+استورد std.string.number;
 
 // نقطة في المستوى.
 بنية نقطة { س: عدد, ص: عدد }

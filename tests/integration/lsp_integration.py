@@ -201,7 +201,7 @@ def main():
         assert {'startLine': 12, 'endLine': 15} in folds, folds
         assert any(f.get('kind') == 'imports' for f in folds)
         links = c.request('textDocument/documentLink', {'textDocument': D(EN)})
-        assert any(l['target'].endswith('/library/std/io/println.sn') for l in links), links
+        assert any(l['target'].endswith('/library/std/src/io/stdio/println.sn') for l in links), links
         sel = c.request('textDocument/selectionRange', {'textDocument': D(EN), 'positions': [at(en_text, 'factor;', 2)]})
         assert sel[0]['parent']['parent']
     check('folding, document links, selection ranges', structure)
@@ -339,7 +339,7 @@ def main():
             units = units[:2 * a] + e['newText'].encode('utf-16-le') + units[2 * b:]
         return units.decode('utf-16-le')
 
-    RF_EN = ('import std.text.transform;\nimport std.io.println;\nimport std.text.number;\nimport std.io.println;\n\n'
+    RF_EN = ('import std.str.transform;\nimport std.io.stdio.println;\nimport std.string.number;\nimport std.io.stdio.println;\n\n'
              'def main(): int {\n    let total: int = 2 + 3;\n    let doubled: int = total * 2;\n'
              '    println(int_to_text(doubled + 1));\n    return 0;\n}\n')
     RANGE = lambda l1, c1, l2, c2: {'start': {'line': l1, 'character': c1}, 'end': {'line': l2, 'character': c2}}
@@ -351,14 +351,14 @@ def main():
                                                  'context': {'diagnostics': [], **({'only': only} if only else {})}}, timeout=120)
         c4.request('textDocument/diagnostic', {'textDocument': {'uri': U('missing.sn')}})
         fix = [a for a in act('missing.sn', RANGE(1, 4, 1, 4)) if a['kind'] == 'quickfix']
-        # `std.io.println` is not loaded for this file, so the server's own
+        # `std.io.stdio.println` is not loaded for this file, so the server's own
         # add-import, preferred, with the blank line the compiler's fix writes.
         assert len(fix) == 1 and fix[0]['isPreferred'], fix
-        assert fix[0]['edit']['changes'][U('missing.sn')] == [{'range': RANGE(0, 0, 0, 0), 'newText': 'import std.io.println;\n\n'}], fix
+        assert fix[0]['edit']['changes'][U('missing.sn')] == [{'range': RANGE(0, 0, 0, 0), 'newText': 'import std.io.stdio.println;\n\n'}], fix
         organized = act('en.sn', RANGE(0, 0, 0, 0), ['source.organizeImports'])
         assert len(organized) == 1
         text = apply_edits(RF_EN, organized[0]['edit']['changes'][U('en.sn')])
-        assert text.startswith('import std.io.println;\nimport std.text.number;\n\n'), text[:120]
+        assert text.startswith('import std.io.stdio.println;\nimport std.string.number;\n\n'), text[:120]
         extract = [a for a in act('en.sn', RANGE(8, 24, 8, 35)) if a['kind'] == 'refactor.extract.variable']
         text = apply_edits(RF_EN, extract[0]['edit']['changes'][U('en.sn')])
         assert '    let value: int = doubled + 1;\n    println(int_to_text(value));' in text, text
@@ -530,7 +530,7 @@ def main():
         files = {'app/Supax.toml': '[package]\nname = "app"\nversion = "0.1.0"\n\n[lib]\npath = "src"\n\n[dependencies]\nutil = { path = "../util" }\n',
                  'util/Supax.toml': '[package]\nname = "util"\nversion = "0.1.0"\n\n[lib]\npath = "src"\n',
                  'util/src/lib.sn': 'public def twice(x: int): int { return x * 2; }\n',
-                 'app/src/main.sn': 'import util.lib;\nimport std.debug.assert;\n\ndef main(): int {\n    return twice(21) - 42;\n}\n\n@@test\ndef checks_util(): unit {\n    assert(twice(21) == 42);\n}\n',
+                 'app/src/main.sn': 'import util.lib;\nimport std.panicking;\n\ndef main(): int {\n    return twice(21) - 42;\n}\n\n@@test\ndef checks_util(): unit {\n    assert(twice(21) == 42);\n}\n',
                  'app/scratch/other.sn': 'def twice(x: int): int { return x; }\n'}
         for n, t in files.items():
             os.makedirs(os.path.dirname(os.path.join(ws, n)), exist_ok=True)
@@ -744,7 +744,7 @@ def main():
                  'b.sn': 'def main(): int {\n    return 0\n',
                  'c.sn': 'def f() : int { return 1; }\n// 𝒳 note\ndef  g():int{return 2;}\n',
                  # 35b9d86: the declaration after @@ starts at the annotation's column.
-                 'd.sn': 'import std.debug.assert;\n\n    @@test\n  def  t( ):unit{ assert(1==1); }\n'}
+                 'd.sn': 'import std.panicking;\n\n    @@test\n  def  t( ):unit{ assert(1==1); }\n'}
         c4, U = refactor_session(files)
         opts = {'tabSize': 4, 'insertSpaces': True}
         for name in ('a.sn', 'c.sn', 'd.sn'):
@@ -770,7 +770,7 @@ def main():
             't4.sn': 'def helper(a: int): int { return a; }\ndef main(): int {\n    let total: int = 1;\n    return he\n}\n',
             't5.sn': 'enum Color { Red, Green }\ndef main(): int {\n    let c: Color = Color.\n    return 0;\n}\n',
             't6.sn': 'def main(): int { let s: string = "p.x"; return 0; }\n',
-            't7.sn': 'import std.io.println;\ndef main(): int {\n    std.io.\n    return 0;\n}\n',
+            't7.sn': 'import std.io.stdio.println;\ndef main(): int {\n    std.io.\n    return 0;\n}\n',
             't8.sn': 'import std.\ndef main(): int { return 0; }\n',
             't9.sn': 'استورد المكتبة.\nعرف الرئيسية(): عدد { أرجع 0; }\n',
         }
@@ -784,14 +784,13 @@ def main():
         assert got[0]['textEdit']['range'] == RANGE(3, 13, 3, 13), got[0]
         got = items('t2.sn', 3, 11)
         assert [(i['label'], i['kind'], i['detail']) for i in got] == [('س', 5, 'عدد'), ('ص', 5, 'عدد')], got
-        io = ['adapters', 'buffered_reader', 'buffered_writer', 'cursor', 'io', 'print', 'print_failure',
-              'print_formatted', 'println', 'read_line', 'reader', 'writer']
+        io = ['buf_read', 'buffered', 'copy', 'cursor', 'error', 'io', 'io_slice', 'read', 'seek', 'stdio',
+              'util', 'write']
         # An Arabic file: the Arabic spellings first (each naming its module),
         # then the canonical names.
-        io_ar = [('اطبع', 'print'), ('اطبع_سطر', 'println'), ('اطبع_فشل', 'print_failure'),
-                 ('اطبع_منسقا', 'print_formatted'), ('اقرأ_سطر', 'read_line'),
-                 ('قارئ', 'reader'), ('قارئ_مؤقت', 'buffered_reader'), ('كاتب', 'writer'),
-                 ('كاتب_مؤقت', 'buffered_writer'), ('مؤشر', 'cursor'), ('محولات', 'adapters')]
+        io_ar = [('أخطاء', 'error'), ('أدوات', 'util'), ('انتقال', 'seek'), ('دخ_قياسي', 'stdio'),
+                 ('شريحة_دخ', 'io_slice'), ('قراءة', 'read'), ('قراءة_مخزنة', 'buf_read'), ('كتابة', 'write'),
+                 ('مؤشر', 'cursor'), ('مخزن_مؤقت', 'buffered'), ('نسخ', 'copy')]
         got = items('t3.sn', 0, 18)
         assert [(i['label'], i.get('detail')) for i in got[:len(io_ar)]] == io_ar, got
         assert [(i['label'], i['kind']) for i in got[len(io_ar):]] == [(n, 9) for n in io], got
@@ -821,8 +820,8 @@ def main():
         # sultanc/tests: the compiler's discovery (sultanc_test_harness/src/discovery.sn) of
         # `@@test` / `@@اختبار` functions; a test with parameters is listed as
         # not runnable (`sultanc test` rejects it: SULTANC-TEST-PARAMETERS).
-        files = {'en.sn': 'import std.debug.assert;\n\n@@test\ndef doubles(): unit {\n    assert(2 * 2 == 4);\n}\n\n@@test\ndef takes(_x: int): unit { }\n\ndef main(): int { return 0; }\n',
-                 'ar.sn': 'استورد المكتبة.تنقيح.تأكيد;\n\n@@اختبار\nعرف يضاعف(): فراغ {\n    تأكد(2 * 2 == 4);\n}\n',
+        files = {'en.sn': 'import std.panicking;\n\n@@test\ndef doubles(): unit {\n    assert(2 * 2 == 4);\n}\n\n@@test\ndef takes(_x: int): unit { }\n\ndef main(): int { return 0; }\n',
+                 'ar.sn': 'استورد المكتبة.إطلاق_الانهيار;\n\n@@اختبار\nعرف يضاعف(): فراغ {\n    تأكد(2 * 2 == 4);\n}\n',
                  'none.sn': 'def main(): int { return 0; }\n'}
         c4, U = refactor_session(files)
         got = c4.request('sultanc/tests', {'textDocument': {'uri': U('en.sn')}})
@@ -900,7 +899,7 @@ def main():
     def extract_function_and_imports():
         ar = 'عرف الرئيسية(): عدد {\n    ليكن أ: عدد = 2;\n    ليكن م: متغير عدد = 0;\n    ليكن ب: عدد = أ * 3;\n    م := م + ب;\n    أرجع م + ب;\n}\n'
         en = 'def main(): int {\n    let a: int = 2;\n    let b: int = a * 3 + 1;\n    return b;\n}\n'
-        imp = 'from std.io import println, print;\nimport std.text.number;\n\ndef main(): int {\n    println("x");\n    return 0;\n}\n'
+        imp = 'from std.io.stdio.println import println, eprintln;\nimport std.string.number;\n\ndef main(): int {\n    println("x");\n    return 0;\n}\n'
         c4, U = refactor_session({'ar.sn': ar, 'en.sn': en, 'imp.sn': imp})
         def extract(name, text, a, b):
             acts = c4.request('textDocument/codeAction', {'textDocument': {'uri': U(name)}, 'range': RANGE(a[0], a[1], b[0], b[1]),
@@ -923,16 +922,16 @@ def main():
         # The compiler's lint, once each, faded by the editor (Unnecessary).
         hints = [(d['code'], d['range']['start']['line'], d['range']['start']['character'], d['range']['end']['character'], d['severity'], d['tags'])
                  for d in diags]
-        assert hints == [('SULTANC-UNUSED-IMPORT', 0, 28, 33, 2, [1]), ('SULTANC-UNUSED-IMPORT', 1, 0, 23, 2, [1])], hints      # `print`, the whole std.text.number import
+        assert hints == [('SULTANC-UNUSED-IMPORT', 0, 42, 50, 2, [1]), ('SULTANC-UNUSED-IMPORT', 1, 0, 25, 2, [1])], hints      # `eprintln`, the whole std.string.number import
         org = c4.request('textDocument/codeAction', {'textDocument': {'uri': U('imp.sn')}, 'range': RANGE(0, 0, 0, 0),
                                                      'context': {'diagnostics': [], 'only': ['source.organizeImports']}}, timeout=120)
         text = apply_edits(imp, org[0]['edit']['changes'][U('imp.sn')])
-        assert text.startswith('from std.io import println;\n\ndef main()'), text
+        assert text.startswith('from std.io.stdio.println import println;\n\ndef main()'), text
         c4.request('shutdown', None); c4.notify('exit', None)
     check('extract function (Arabic statements, English expression); unused import warnings and organize', extract_function_and_imports)
 
     def type_hints_and_delta():
-        src = ('import std.io.println;\nimport std.text.number;\n\ndef main(): int {\n'
+        src = ('import std.io.stdio.println;\nimport std.string.number;\n\ndef main(): int {\n'
                '    let values: vector int = [3, 9];\n    match first(&values) with\n'
                '    | option.some(found) -> { println(int_to_text(found)); }\n    | option.none -> { };\n    return 0;\n}\n'
                'def first(items: &vector int): option int {\n    return option.some((*items)[0]);\n}\n')
@@ -953,13 +952,13 @@ def main():
     check('type hints on pattern bindings; semantic tokens delta', type_hints_and_delta)
 
     def auto_import():
-        t = 'import std.io.println;\n\ndef main(): int {\n    let s: string = int_to_\n    return 0;\n}\n'
+        t = 'import std.io.stdio.println;\n\ndef main(): int {\n    let s: string = int_to_\n    return 0;\n}\n'
         u = uri('auto.sn')
         c.notify('textDocument/didOpen', {'textDocument': {'uri': u, 'languageId': 'sultanc', 'version': 1, 'text': t}})
         items = c.request('textDocument/completion', {'textDocument': D(u), 'position': at(t, 'int_to_\n', 7)})
         auto = {i['label']: i['additionalTextEdits'][0] for i in items if 'additionalTextEdits' in i}
         assert 'int_to_text' in auto, list(auto)[:5]
-        assert auto['int_to_text']['newText'] == 'import std.text.number;\n' and auto['int_to_text']['range']['start']['line'] == 1
+        assert auto['int_to_text']['newText'] == 'import std.string.number;\n' and auto['int_to_text']['range']['start']['line'] == 1
     check('completion auto-imports std names', auto_import)
 
     def cancel_running_analysis():
@@ -1072,8 +1071,8 @@ def main():
         # (lensReferences) resolved from the compiler's references, titles in
         # the document's language.
         ws = tempfile.mkdtemp(prefix='sultanc-analyzer-lens-')
-        files = {'lens.sn': 'import std.debug.assert;\n\ndef double(x: int): int { return x * 2; }\n\ndef main(): int { return double(2) + double(3) - 10; }\n\n@@test\ndef doubles(): unit { assert(double(2) == 4); }\n',
-                 'lens_ar.sn': 'استورد المكتبة.تنقيح.تحقق;\n\nعرف ضعف(س: عدد): عدد { أرجع س * 2; }\n\n@@اختبار\nعرف يضاعف(): فراغ { تحقق(ضعف(2) == 4); }\n'}
+        files = {'lens.sn': 'import std.panicking;\n\ndef double(x: int): int { return x * 2; }\n\ndef main(): int { return double(2) + double(3) - 10; }\n\n@@test\ndef doubles(): unit { assert(double(2) == 4); }\n',
+                 'lens_ar.sn': 'استورد المكتبة.إطلاق_الانهيار;\n\nعرف ضعف(س: عدد): عدد { أرجع س * 2; }\n\n@@اختبار\nعرف يضاعف(): فراغ { تحقق(ضعف(2) == 4); }\n'}
         U = lambda n: 'file://' + os.path.join(ws, n)
         def start(options):
             k = Client([server], cwd=home)
@@ -1196,7 +1195,7 @@ def main():
         # import statements at the edges' ranges.
         ws = tempfile.mkdtemp(prefix='sultanc-analyzer-links-')
         os.makedirs(os.path.join(ws, 'lib'))
-        files = {'main.sn': 'import "shapes.sn";\nimport lib.geo;\nimport std.text.number;\n\ndef main(): int { return side() + corner(); }\n',
+        files = {'main.sn': 'import "shapes.sn";\nimport lib.geo;\nimport std.string.number;\n\ndef main(): int { return side() + corner(); }\n',
                  'shapes.sn': 'public def side(): int { return 1; }\n',
                  'lib/geo.sn': 'public def corner(): int { return 2; }\n'}
         U = lambda n: 'file://' + os.path.join(ws, n)
@@ -1212,11 +1211,11 @@ def main():
         # The link covers the path inside the quotes.
         assert got[0][:3] == (0, 8, 17) and links[0]['target'] == U('shapes.sn'), links
         assert got[1][:3] == (1, 7, 14) and links[1]['target'] == U('lib/geo.sn'), links
-        # Layered std: std.text.number lives in library/alloc.
-        assert got[2][:3] == (2, 7, 22) and links[2]['target'].endswith('/library/alloc/text/number.sn'), links
+        # std.string.number lives in the alloc package.
+        assert got[2][:3] == (2, 7, 24) and links[2]['target'].endswith('/library/alloc/src/string/number.sn'), links
         d = k.request('textDocument/definition', {'textDocument': {'uri': U('main.sn')}, 'position': {'line': 2, 'character': 12}})
         d = d[0] if isinstance(d, list) else d
-        assert (d.get('uri') or d.get('targetUri')).endswith('/library/alloc/text/number.sn'), d
+        assert (d.get('uri') or d.get('targetUri')).endswith('/library/alloc/src/string/number.sn'), d
         rename = lambda a, b: k.request('workspace/willRenameFiles', {'files': [{'oldUri': U(a), 'newUri': U(b)}]})
         assert rename('shapes.sn', 'geometry.sn') == {'changes': {U('main.sn'): [{'range': RANGE(0, 8, 0, 17), 'newText': 'geometry.sn'}]}}
         assert rename('shapes.sn', 'lib/shapes.sn') == {'changes': {U('main.sn'): [{'range': RANGE(0, 8, 0, 17), 'newText': 'lib/shapes.sn'}]}}

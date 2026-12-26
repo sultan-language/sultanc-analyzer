@@ -40,7 +40,7 @@ A session keeps std and unchanged modules analysed and returns the same result a
 
 ### Snapshots
 
-A snapshot is one analysed interface (`نتيجة_واجهة_وحدة`) for one revision of the workspace. Snapshots share the interface through `مشترك<…>` (std.sync.arc), so storing, reading and answering never copy it. For each document the last snapshot without errors is kept, so hover, signature help and semantic tokens keep working while the text does not analyse.
+A snapshot is one analysed interface (`نتيجة_واجهة_وحدة`) for one revision of the workspace. Snapshots share the interface through `مشترك<…>` (std.sync), so storing, reading and answering never copy it. For each document the last snapshot without errors is kept, so hover, signature help and semantic tokens keep working while the text does not analyse.
 
 Texts of unopened files are re-read only when their size or modification time changed.
 

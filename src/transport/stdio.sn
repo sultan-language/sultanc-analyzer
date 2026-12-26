@@ -1,10 +1,11 @@
-استورد std.io.read_line;
-استورد std.io.print;
-استورد std.text.search;
-استورد std.text.transform;
-استورد std.text.substring;
-استورد std.text.number;
-استورد std.text.from_bytes;
+استورد std.io.stdio.read_line;
+استورد std.io.stdio.print;
+استورد std.str;
+استورد std.str.transform;
+استورد std.str.substring;
+استورد std.num;
+استورد std.string.number;
+استورد std.string.from_bytes;
 
 @@اشتق(استنساخ)
 عام تعداد نتيجة_قراءة_إطار_لغة {

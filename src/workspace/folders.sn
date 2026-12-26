@@ -1,7 +1,7 @@
 استورد sultanc_analyzer.protocol.initialize;
 استورد uri.uri;
-استورد std.fs.path;
-استورد std.text.compare;
+استورد std.path;
+استورد std.str.traits;
 استورد sultanc_analyzer.workspace.package_graph;
 
 // حالة مجلدات المشروع فقط. لا يقرر هذا المالك أي دلالة Module أو SourceID.

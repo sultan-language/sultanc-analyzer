@@ -1,17 +1,17 @@
-استورد std.sync.arc;
+استورد std.sync;
 استورد std.sync.atomic;
-استورد std.sync.mutex;
+استورد std.sync.nonpoison.mutex;
 استورد sultanc_ide.incremental_analysis;
 استورد sultanc_span.cancellation;
 استورد fnv.text_index_map;
-استورد std.encoding.positions;
+استورد std.str.positions;
 استورد uri.uri;
-استورد std.fs.path;
+استورد std.path;
 استورد std.fs.read_file;
-استورد std.text.compare;
-استورد std.text.search;
-استورد std.text.substring;
-استورد std.text.transform;
+استورد std.str.traits;
+استورد std.str;
+استورد std.str.substring;
+استورد std.slice.join;
 استورد std.env.environment;
 استورد sultanc_analyzer.workspace.package_graph;
 

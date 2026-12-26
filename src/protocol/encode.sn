@@ -3,7 +3,7 @@
 استورد sultanc_analyzer.protocol.text_document;
 استورد json.value;
 استورد fnv.text_index_map;
-استورد std.text.number;
+استورد std.string.number;
 
 عام عرف ابن_رد_خطأ_جسون_اربيسي(
     المعرف: معرف_طلب_جسون_اربيسي,

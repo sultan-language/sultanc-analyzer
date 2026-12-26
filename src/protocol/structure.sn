@@ -8,8 +8,9 @@
 استورد json.value;
 استورد json.parse;
 استورد sultanc_analyzer.protocol.serialize;
-استورد std.text.number;
-استورد std.text.from_bytes;
+استورد std.num;
+استورد std.string.number;
+استورد std.string.from_bytes;
 استورد uri.uri;
 استورد sultanc_format.format;
 

@@ -1,6 +1,7 @@
 استورد sultanc_analyzer.workspace.documents;
 استورد sultanc_analyzer.protocol.text_document;
-استورد std.encoding.positions;
+استورد std.str.iter;
+استورد std.str.positions;
 
 // التحويل الوحيد عند حد LSP: UTF-16 في البروتوكول ↔ إزاحة بايت UTF-8 في SultanC.
 عام عرف موضع_لغة_إلى_إزاحة_بايت(

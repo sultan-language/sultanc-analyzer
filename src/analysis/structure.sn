@@ -1,7 +1,7 @@
 استورد sultanc_analyzer.workspace.documents;
-استورد std.text.substring;
-استورد std.text.transform;
-استورد std.text.search;
+استورد std.str.substring;
+استورد std.str.transform;
+استورد std.str;
 
 // Syntax-level structure from the document text alone: bracket pairs, comment
 // and import blocks, import links. It needs no semantic analysis, so folding,

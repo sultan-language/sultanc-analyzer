@@ -1,6 +1,6 @@
 استورد sultanc_analyzer.protocol.model;
 استورد json.value;
-استورد std.text.compare;
+استورد std.str.traits;
 
 عام عرف معرف_طلب_من_قيمة_جسون(القيمة: قيمة_جسون): اختياري معرف_طلب_جسون_اربيسي {
     طابق القيمة مع

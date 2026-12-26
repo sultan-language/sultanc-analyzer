@@ -5,14 +5,14 @@
 استورد sultanc_analyzer.analysis.refactors;
 استورد json.value;
 استورد fnv.text_index_map;
-استورد std.text.compare;
-استورد std.text.number;
-استورد std.text.transform;
-استورد std.text.search;
+استورد std.str.traits;
+استورد std.string.number;
+استورد std.slice.join;
+استورد std.str;
 استورد sultanc_errors.record;
 استورد sultanc_error_codes.schema;
 استورد sultanc_errors.suggestions;
-استورد std.encoding.positions;
+استورد std.str.positions;
 
 // Code Action هنا مجرد تكييف لإصلاحات Diagnostics المقننة؛ لا يستنتج LSP إصلاحات جديدة.
 عام بنية طلب_إجراء_شفرة_لغة {

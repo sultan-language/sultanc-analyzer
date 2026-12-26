@@ -31,10 +31,11 @@ built="$checkout/build/sultanc-analyzer"
 
 # The server analyses with the standard library next to it, which must be the
 # one it was built against: the installed library when the compiler is
-# installed, else this checkout's.
+# installed, else this checkout's. Supax's installer adds the packages the
+# library uses and their graph to its copy.
 installed_library="$prefix/lib/sultanc/library"
 if [ -d "$installed_library/std" ]; then
-    if ! diff -rq "$checkout/library" "$installed_library" >/dev/null 2>&1; then
+    if ! diff -rq -x package-graph.toml -x vendor "$checkout/library" "$installed_library" >/dev/null 2>&1; then
         echo "warning: $installed_library differs from $checkout/library, which the server was built against." >&2
         echo "         Install the compiler from the same checkout (Supax's tools/install.sh $checkout), or pass that checkout here." >&2
     fi
